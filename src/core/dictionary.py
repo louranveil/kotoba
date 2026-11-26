@@ -49,19 +49,19 @@ class Dictionary:
     def __init__(self, path: Path):
         path = Path(path)
         if not path.is_file():
-            raise DatabaseError(f"database not found: {path} (run `kotoba build` first)")
+            raise DatabaseError(f"no se encuentra la base de datos: {path} (ejecuta antes `kotoba build`)")
         self._connection = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
         try:
             self._meta = dict(self._connection.execute("SELECT key, value FROM meta"))
         except sqlite3.DatabaseError as error:
             self._connection.close()
-            raise DatabaseError(f"{path} is not a Kotoba database ({error})") from error
+            raise DatabaseError(f"{path} no es una base de datos de Kotoba ({error})") from error
         version = self._meta.get("schema_version")
         if version != str(schema.SCHEMA_VERSION):
             self._connection.close()
             raise DatabaseError(
-                f"{path} has schema version {version}, this Kotoba expects {schema.SCHEMA_VERSION};"
-                " rebuild it with `kotoba build`"
+                f"{path} tiene la versión de esquema {version} y este Kotoba espera la {schema.SCHEMA_VERSION};"
+                " reconstrúyela con `kotoba build`"
             )
         self._tags: dict[str, str] | None = None
 

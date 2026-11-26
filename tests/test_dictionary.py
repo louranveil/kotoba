@@ -337,7 +337,7 @@ class OpeningTest(DictionaryTestCase):
     def test_file_that_is_not_a_database_is_reported(self):
         path = self.directory / "junk.sqlite"
         path.write_text("this is not sqlite" * 100, encoding="utf-8")
-        with self.assertRaises(DatabaseError):
+        with self.assertRaisesRegex(DatabaseError, "no es una base de datos de Kotoba"):
             Dictionary(path)
 
     def test_sqlite_file_without_kotoba_tables_is_reported(self):
@@ -358,7 +358,7 @@ class OpeningTest(DictionaryTestCase):
         )
         connection.commit()
         connection.close()
-        with self.assertRaisesRegex(DatabaseError, "schema version"):
+        with self.assertRaisesRegex(DatabaseError, "versión de esquema"):
             Dictionary(path)
 
     def test_database_is_opened_read_only(self):
