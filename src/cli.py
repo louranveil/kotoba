@@ -14,7 +14,9 @@ from pathlib import Path
 from typing import TextIO
 
 from kotoba import __version__, paths
-from kotoba.build import download, jmdict, pipeline
+from kotoba.build import download, pipeline
+from kotoba.build.sources import JMDICT, JMNEDICT, SOURCES, Source
+from kotoba.build.xmlsource import SourceFormatError
 from kotoba.core.dictionary import STALE_AFTER_DAYS, DatabaseError, Dictionary
 from kotoba.core.model import SenseView, Word
 
@@ -23,6 +25,12 @@ EXIT_NO_RESULTS = 1
 EXIT_ERROR = 2
 
 _PROGRESS_STEP = 50_000
+
+_SOURCE_BY_TOPIC = {source.topic: source for source in SOURCES.values()}
+
+
+class UsageError(Exception):
+    """Combinación de opciones que argparse no puede rechazar por sí solo."""
 
 
 def _today() -> date:
@@ -105,29 +113,48 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"kotoba {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
 
-    build = commands.add_parser("build", help="descarga JMdict y construye la base de datos local")
+    build = commands.add_parser("build", help="descarga los ficheros de EDRDG y construye las bases de datos locales")
     _add_data_dir(build)
     build.add_argument(
         "--refresh",
         action="store_true",
-        help="pregunta a EDRDG si hay un JMdict más reciente (EDRDG exige actualizar con regularidad)",
+        help="pregunta a EDRDG si hay ficheros más recientes (EDRDG exige actualizar con regularidad)",
     )
     build.add_argument("--force", action="store_true", help="reconstruye aunque la base de datos ya esté al día")
     build.add_argument(
+        "--source",
+        choices=[*_SOURCE_BY_TOPIC, "all"],
+        help="qué construir: words (JMdict), names (JMnedict) o all; por defecto, todo, o solo lo que "
+        "tenga un fichero indicado con --jmdict-file o --jmnedict-file",
+    )
+    build.add_argument(
         "--languages",
         metavar="CÓDIGOS",
-        help="códigos ISO 639-2 separados por comas que se conservan, por ejemplo eng,spa (por defecto: todos)",
+        help="códigos ISO 639-2 separados por comas que se conservan en las palabras, por ejemplo eng,spa "
+        "(por defecto: todos)",
     )
     build.add_argument(
         "--jmdict-file",
         metavar="FICHERO",
         type=Path,
-        help="construye desde este fichero JMdict (plano o .gz) en lugar de descargarlo",
+        help="construye las palabras desde este fichero JMdict (plano o .gz) en lugar de descargarlo",
+    )
+    build.add_argument(
+        "--jmnedict-file",
+        metavar="FICHERO",
+        type=Path,
+        help="construye los nombres desde este fichero JMnedict (plano o .gz) en lugar de descargarlo",
     )
 
-    lookup = commands.add_parser("lookup", help="busca una palabra por kanji, lectura o significado")
+    lookup = commands.add_parser("lookup", help="busca una palabra o un nombre propio por kanji, lectura o significado")
     _add_data_dir(lookup)
     lookup.add_argument("query", help="kanji, kana o una palabra en inglés o español")
+    lookup.add_argument(
+        "--source",
+        choices=list(_SOURCE_BY_TOPIC),
+        default="words",
+        help="dónde buscar: words (palabras, por defecto) o names (nombres propios)",
+    )
     lookup.add_argument("--lang", metavar="CÓDIGOS", help="idiomas separados por comas en los que buscar y que mostrar")
     lookup.add_argument("--limit", type=int, default=10, help="número máximo de resultados (por defecto: 10)")
     lookup.add_argument("--json", action="store_true", help="imprime los resultados en JSON")
@@ -137,11 +164,26 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _stale_message(age: int) -> str:
+def _stale_message(age: int, source: Source) -> str:
     return (
-        f"los datos tienen {age} días (EDRDG exige actualizarlos al menos cada {STALE_AFTER_DAYS} días); "
+        f"los datos de {source.label} tienen {age} días (EDRDG exige actualizarlos al menos cada {STALE_AFTER_DAYS} días); "
         "ejecuta `kotoba build --refresh`"
     )
+
+
+def _selected_sources(args: argparse.Namespace) -> list[Source]:
+    files = {JMDICT.key: args.jmdict_file, JMNEDICT.key: args.jmnedict_file}
+    if args.source == "all":
+        return list(SOURCES.values())
+    if args.source is None:
+        # Si se indica un fichero local, se construye solo lo que tiene fichero, sin tocar la red.
+        chosen = [source for source in SOURCES.values() if files[source.key] is not None]
+        return chosen or list(SOURCES.values())
+    chosen = [_SOURCE_BY_TOPIC[args.source]]
+    for source in SOURCES.values():
+        if files[source.key] is not None and source not in chosen:
+            raise UsageError(f"el fichero de {source.label} no se usa con --source {args.source}")
+    return chosen
 
 
 def _command_build(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
@@ -149,26 +191,31 @@ def _command_build(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
         if count % _PROGRESS_STEP == 0:
             print(f"  {count} entradas", file=err, flush=True)
 
-    pipeline.build_dictionary(
-        paths.resolve_data_dir(args.data_dir),
-        refresh=args.refresh,
-        force=args.force,
-        languages=_languages(args.languages),
-        source_file=args.jmdict_file,
-        log=lambda message: print(message, file=out, flush=True),
-        progress=progress,
-    )
+    files = {JMDICT.key: args.jmdict_file, JMNEDICT.key: args.jmnedict_file}
+    data_dir = paths.resolve_data_dir(args.data_dir)
+    for source in _selected_sources(args):
+        pipeline.build_dictionary(
+            data_dir,
+            source=source,
+            refresh=args.refresh,
+            force=args.force,
+            languages=_languages(args.languages),
+            source_file=files[source.key],
+            log=lambda message: print(message, file=out, flush=True),
+            progress=progress,
+        )
     return EXIT_OK
 
 
 def _command_lookup(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
-    database = paths.database_path(paths.resolve_data_dir(args.data_dir))
+    source = _SOURCE_BY_TOPIC[args.source]
+    database = paths.database_path(paths.resolve_data_dir(args.data_dir), source)
     with Dictionary(database) as dictionary:
         words = dictionary.lookup(args.query, languages=_languages(args.lang), limit=args.limit)
         age = dictionary.source_age_days(_today())
         stale = dictionary.is_stale(_today())
     if stale and age is not None:
-        print(f"kotoba: aviso: {_stale_message(age)}", file=err)
+        print(f"kotoba: aviso: {_stale_message(age, source)}", file=err)
     if args.json:
         print(json.dumps([dataclasses.asdict(word) for word in words], ensure_ascii=False, indent=2), file=out)
     elif words:
@@ -180,28 +227,42 @@ def _command_lookup(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
 
 
 def _command_info(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
-    database = paths.database_path(paths.resolve_data_dir(args.data_dir))
+    data_dir = paths.resolve_data_dir(args.data_dir)
+    existing = [source for source in SOURCES.values() if paths.database_path(data_dir, source).is_file()]
+    if not existing:
+        # Sin ninguna base, se abre la de palabras para dar el error habitual ("ejecuta kotoba build").
+        Dictionary(paths.database_path(data_dir)).close()
+    for index, source in enumerate(existing):
+        if index:
+            print(file=out)
+        _print_source_info(data_dir, source, out, err)
+    return EXIT_OK
+
+
+def _print_source_info(data_dir: Path, source: Source, out: TextIO, err: TextIO) -> None:
+    database = paths.database_path(data_dir, source)
     with Dictionary(database) as dictionary:
         meta = dictionary.meta
         age = dictionary.source_age_days(_today())
         stale = dictionary.is_stale(_today())
-    created = meta.get("jmdict_created", "desconocida")
+    created = meta.get(f"{source.key}_created", "desconocida")
     rows = [
         ("Base de datos:", str(database)),
+        ("Contenido:", f"{source.subject} ({source.label})"),
         ("Entradas:", meta.get("entry_count", "?")),
-        ("JMdict creado:", created + (f" (hace {age} días)" if age is not None else "")),
-        ("Idiomas:", meta.get("languages", "?")),
-        ("Construida:", f"{meta.get('built_at', '?')} con kotoba {meta.get('kotoba_version', '?')}"),
+        ("Fichero creado:", created + (f" (hace {age} días)" if age is not None else "")),
     ]
-    if "jmdict_url" in meta:
-        rows.append(("Fuente:", meta["jmdict_url"]))
-        rows.append(("SHA-256 fuente:", meta.get("jmdict_sha256", "?")))
+    if source.multilingual:
+        rows.append(("Idiomas:", meta.get("languages", "?")))
+    rows.append(("Construida:", f"{meta.get('built_at', '?')} con kotoba {meta.get('kotoba_version', '?')}"))
+    if f"{source.key}_url" in meta:
+        rows.append(("Fuente:", meta[f"{source.key}_url"]))
+        rows.append(("SHA-256 fuente:", meta.get(f"{source.key}_sha256", "?")))
     rows.append(("Atribución:", meta.get("attribution", "")))
     for label, value in rows:
         print(f"{label:<16}{value}", file=out)
     if stale and age is not None:
-        print(f"kotoba: aviso: {_stale_message(age)}", file=err)
-    return EXIT_OK
+        print(f"kotoba: aviso: {_stale_message(age, source)}", file=err)
 
 
 _COMMANDS = {"build": _command_build, "lookup": _command_lookup, "info": _command_info}
@@ -214,6 +275,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return _COMMANDS[args.command](args, out, err)
-    except (DatabaseError, download.DownloadError, jmdict.JMdictFormatError, OSError) as error:
+    except (DatabaseError, UsageError, download.DownloadError, SourceFormatError, OSError) as error:
         print(f"kotoba: error: {error}", file=err)
         return EXIT_ERROR

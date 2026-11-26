@@ -7,7 +7,8 @@ from datetime import date
 from unittest import mock
 
 from kotoba import __version__, cli
-from kotoba.build import download
+from kotoba.build import download, pipeline
+from kotoba.build.sources import JMDICT_URL, JMNEDICT_URL
 from kotoba.core.model import GlossView, KanjiForm, ReadingForm, SenseView, Word
 from support import TemporaryDirectoryTestCase
 
@@ -246,7 +247,7 @@ class InfoCommandTest(CommandTestCase):
             code, out, err = run("info", "--data-dir", str(self.data_dir))
         self.assertEqual(code, cli.EXIT_OK)
         self.assertIn("Entradas:       5", out)
-        self.assertIn("JMdict creado:  2026-11-26 (hace 2 días)", out)
+        self.assertIn("Fichero creado: 2026-11-26 (hace 2 días)", out)
         self.assertIn("SHA-256 fuente: ", out)
         self.assertIn("Electronic Dictionary Research and Development Group", out)
         self.assertEqual(err, "")
@@ -260,6 +261,108 @@ class InfoCommandTest(CommandTestCase):
         code, _, err = run("info", "--data-dir", str(self.directory / "empty"))
         self.assertEqual(code, cli.EXIT_ERROR)
         self.assertIn("kotoba build", err)
+
+
+class NamesCommandTest(TemporaryDirectoryTestCase):
+    def setUp(self):
+        super().setUp()
+        self.data_dir = self.directory / "data"
+        self.words = self.mini_jmdict_gz()
+        self.names = self.mini_jmnedict_gz()
+
+    def build(self, *extra):
+        return run("build", "--data-dir", str(self.data_dir), *extra)
+
+    def build_both(self):
+        return self.build("--jmdict-file", str(self.words), "--jmnedict-file", str(self.names))
+
+    def test_a_names_file_builds_only_the_names_database(self):
+        code, out, _ = self.build("--jmnedict-file", str(self.names))
+        self.assertEqual(code, cli.EXIT_OK)
+        self.assertIn("Construyendo la base de datos de nombres propios...", out)
+        self.assertNotIn("palabras", out)
+        self.assertTrue((self.data_dir / "names.sqlite").is_file())
+        self.assertFalse((self.data_dir / "kotoba.sqlite").exists())
+
+    def test_two_files_build_both_databases(self):
+        code, out, _ = self.build_both()
+        self.assertEqual(code, cli.EXIT_OK)
+        self.assertIn("de palabras", out)
+        self.assertIn("de nombres propios", out)
+        self.assertTrue((self.data_dir / "kotoba.sqlite").is_file())
+        self.assertTrue((self.data_dir / "names.sqlite").is_file())
+
+    def test_source_names_with_the_words_file_is_a_usage_error(self):
+        code, _, err = self.build("--source", "names", "--jmdict-file", str(self.words))
+        self.assertEqual(code, cli.EXIT_ERROR)
+        self.assertIn("kotoba: error: el fichero de JMdict no se usa con --source names", err)
+        self.assertFalse(self.data_dir.exists())
+
+    def test_the_source_names_with_its_file_is_accepted(self):
+        code, _, _ = self.build("--source", "names", "--jmnedict-file", str(self.names))
+        self.assertEqual(code, cli.EXIT_OK)
+
+    def test_all_without_files_downloads_both_sources(self):
+        fetched = []
+
+        def fake_fetch(url, directory, *, refresh):
+            fetched.append(url)
+            path = self.names if "JMnedict" in url else self.words
+            return download.Download(
+                path=path, manifest=pipeline.local_manifest(path), changed=True
+            )
+
+        with mock.patch("kotoba.build.pipeline.download.fetch", fake_fetch):
+            code, _, _ = self.build()
+        self.assertEqual(code, cli.EXIT_OK)
+        self.assertEqual(fetched, [JMDICT_URL, JMNEDICT_URL])
+
+    def test_lookup_in_names_shows_the_name_types(self):
+        self.build_both()
+        code, out, _ = run("lookup", "--data-dir", str(self.data_dir), "山田", "--source", "names")
+        self.assertEqual(code, cli.EXIT_OK)
+        self.assertEqual(out.splitlines()[0], "山田 【やまだ】 [común]")
+        self.assertIn("  eng 1. (place) Yamada (city in Iwate); Yamada (town in Kagawa)", out.splitlines())
+        self.assertIn("  eng 1. (surname) Yamada", out.splitlines())
+
+    def test_lookup_defaults_to_words_and_does_not_see_names(self):
+        self.build_both()
+        code, _, err = run("lookup", "--data-dir", str(self.data_dir), "山田")
+        self.assertEqual(code, cli.EXIT_NO_RESULTS)
+        self.assertIn("sin resultados", err)
+
+    def test_lookup_in_names_without_the_database_asks_for_a_build(self):
+        self.build("--jmdict-file", str(self.words))
+        code, _, err = run("lookup", "--data-dir", str(self.data_dir), "山田", "--source", "names")
+        self.assertEqual(code, cli.EXIT_ERROR)
+        self.assertIn("names.sqlite", err)
+        self.assertIn("kotoba build", err)
+
+    def test_info_describes_each_existing_database(self):
+        self.build_both()
+        with mock.patch("kotoba.cli._today", return_value=date(2026, 11, 28)):
+            code, out, err = run("info", "--data-dir", str(self.data_dir))
+        self.assertEqual(code, cli.EXIT_OK)
+        self.assertIn("Contenido:      palabras (JMdict)", out)
+        self.assertIn("Contenido:      nombres propios (JMnedict)", out)
+        self.assertEqual(out.count("Fichero creado: 2026-11-26 (hace 2 días)"), 2)
+        self.assertEqual(out.count("Idiomas:"), 1)
+        self.assertIn("Esta base de datos se ha construido con el fichero de nombres propios", out)
+        self.assertEqual(err, "")
+
+    def test_info_with_only_the_names_database_works(self):
+        self.build("--jmnedict-file", str(self.names))
+        code, out, _ = run("info", "--data-dir", str(self.data_dir))
+        self.assertEqual(code, cli.EXIT_OK)
+        self.assertIn("nombres propios (JMnedict)", out)
+        self.assertNotIn("(JMdict)", out)
+
+    def test_each_stale_database_gets_its_own_warning(self):
+        self.build_both()
+        with mock.patch("kotoba.cli._today", return_value=date(2027, 3, 1)):
+            _, _, err = run("info", "--data-dir", str(self.data_dir))
+        self.assertIn("los datos de JMdict tienen", err)
+        self.assertIn("los datos de JMnedict tienen", err)
 
 
 class ArgumentsTest(unittest.TestCase):
@@ -280,7 +383,9 @@ class ArgumentsTest(unittest.TestCase):
         for command, phrase in [
             ([], "Diccionario de japonés sin conexión"),
             (["build"], "reconstruye aunque la base de datos ya esté al día"),
+            (["build"], "construye los nombres desde este fichero JMnedict"),
             (["lookup"], "número máximo de resultados"),
+            (["lookup"], "names (nombres propios)"),
             (["info"], "carpeta de los ficheros descargados"),
         ]:
             with self.subTest(command=command):
