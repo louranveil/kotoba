@@ -123,6 +123,21 @@ class BuildCommandTest(CommandTestCase):
         self.assertEqual(code, cli.EXIT_OK)
         self.assertIn("already up to date", out)
 
+    def test_messages_are_flushed_as_they_are_printed(self):
+        class CountingStream(io.StringIO):
+            flushes = 0
+
+            def flush(self):
+                type(self).flushes += 1
+                super().flush()
+
+        out = CountingStream()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            cli.main(
+                ["build", "--data-dir", str(self.data_dir), "--jmdict-file", str(self.source)]
+            )
+        self.assertGreaterEqual(CountingStream.flushes, 3)  # una vez por cada mensaje
+
     def test_force_rebuilds(self):
         self.build()
         _, out, _ = self.build("--force")

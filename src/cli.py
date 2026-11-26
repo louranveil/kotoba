@@ -147,7 +147,7 @@ def _stale_message(age: int) -> str:
 def _command_build(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
     def progress(count: int) -> None:
         if count % _PROGRESS_STEP == 0:
-            print(f"  {count} entries", file=err)
+            print(f"  {count} entries", file=err, flush=True)
 
     pipeline.build_dictionary(
         paths.resolve_data_dir(args.data_dir),
@@ -155,7 +155,7 @@ def _command_build(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
         force=args.force,
         languages=_languages(args.languages),
         jmdict_file=args.jmdict_file,
-        log=lambda message: print(message, file=out),
+        log=lambda message: print(message, file=out, flush=True),
         progress=progress,
     )
     return EXIT_OK
