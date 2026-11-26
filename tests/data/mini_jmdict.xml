@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hand-written miniature in the JMdict format, used only by the Kotoba tests. -->
+<!DOCTYPE JMdict [
+<!ELEMENT JMdict (entry*)>
+<!ENTITY n "noun (common) (futsuumeishi)">
+<!ENTITY vs "noun or participle which takes the aux. verb suru">
+<!ENTITY v1 "Ichidan verb">
+<!ENTITY vt "transitive verb">
+<!ENTITY pn "pronoun">
+<!ENTITY uk "word usually written using kana alone">
+<!ENTITY iK "word containing irregular kanji usage">
+<!ENTITY ateji "ateji (phonetic) reading">
+<!ENTITY food "food term">
+<!ENTITY ksb "Kansai-ben">
+<!ENTITY hon "honorific or respectful (sonkeigo) language">
+]>
+<!-- JMdict created: 2026-11-26 -->
+<JMdict>
+<entry>
+<ent_seq>1000001</ent_seq>
+<k_ele>
+<keb>言葉</keb>
+<ke_pri>ichi1</ke_pri>
+<ke_pri>news1</ke_pri>
+<ke_pri>nf02</ke_pri>
+</k_ele>
+<k_ele>
+<keb>詞</keb>
+<ke_inf>&iK;</ke_inf>
+</k_ele>
+<r_ele>
+<reb>ことば</reb>
+<re_pri>ichi1</re_pri>
+<re_pri>news1</re_pri>
+</r_ele>
+<sense>
+<pos>&n;</pos>
+<gloss>word</gloss>
+<gloss>words</gloss>
+<gloss>language</gloss>
+</sense>
+<sense>
+<gloss xml:lang="spa">palabra</gloss>
+<gloss xml:lang="spa">lengua</gloss>
+</sense>
+<sense>
+<gloss xml:lang="ger">Wort</gloss>
+</sense>
+</entry>
+<entry>
+<ent_seq>1000002</ent_seq>
+<k_ele>
+<keb>食べる</keb>
+<ke_pri>ichi1</ke_pri>
+</k_ele>
+<r_ele>
+<reb>たべる</reb>
+<re_pri>ichi1</re_pri>
+</r_ele>
+<sense>
+<pos>&v1;</pos>
+<pos>&vt;</pos>
+<gloss>to eat</gloss>
+</sense>
+<sense>
+<pos>&v1;</pos>
+<pos>&vt;</pos>
+<xref>食う・1</xref>
+<ant>飲む・1</ant>
+<s_inf>also used for taking medicine</s_inf>
+<gloss>to live on (e.g. a salary)</gloss>
+<gloss g_type="lit">to eat up</gloss>
+</sense>
+<sense>
+<gloss xml:lang="spa">comer</gloss>
+</sense>
+</entry>
+<entry>
+<ent_seq>1000003</ent_seq>
+<r_ele>
+<reb>パン</reb>
+<re_pri>ichi1</re_pri>
+</r_ele>
+<sense>
+<pos>&n;</pos>
+<field>&food;</field>
+<lsource xml:lang="por">pão</lsource>
+<gloss>bread</gloss>
+</sense>
+<sense>
+<gloss xml:lang="spa">pan</gloss>
+</sense>
+</entry>
+<entry>
+<ent_seq>1000004</ent_seq>
+<k_ele>
+<keb>私</keb>
+<ke_pri>ichi1</ke_pri>
+</k_ele>
+<k_ele>
+<keb>妾</keb>
+<ke_inf>&ateji;</ke_inf>
+</k_ele>
+<r_ele>
+<reb>わたし</reb>
+<re_pri>ichi1</re_pri>
+</r_ele>
+<r_ele>
+<reb>わたくし</reb>
+<re_restr>私</re_restr>
+</r_ele>
+<r_ele>
+<reb>あたし</reb>
+<re_nokanji/>
+</r_ele>
+<sense>
+<pos>&pn;</pos>
+<misc>&uk;</misc>
+<stagk>私</stagk>
+<stagr>わたし</stagr>
+<dial>&ksb;</dial>
+<gloss>I</gloss>
+<gloss>me</gloss>
+</sense>
+</entry>
+<entry>
+<ent_seq>1000005</ent_seq>
+<r_ele>
+<reb>ふしぎ</reb>
+</r_ele>
+<sense>
+<pos>&n;</pos>
+<pos>&vs;</pos>
+<gloss>wonder</gloss>
+</sense>
+<sense>
+<gloss xml:lang="fre">merveille</gloss>
+</sense>
+</entry>
+</JMdict>
