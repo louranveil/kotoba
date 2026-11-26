@@ -35,22 +35,22 @@ Busca por kanji, por kana (hiragana y katakana son intercambiables) o por signif
 
 ```text
 $ kotoba lookup 魔法使い --limit 1 --lang spa,eng
-魔法使い 【まほうつかい】 [common]
-  forms: 魔法使い, 魔法遣い (rK), 魔法使 (sK), 魔法つかい (sK), まほう使い (sK)
+魔法使い 【まほうつかい】 [común]
+  formas: 魔法使い, 魔法遣い (rK), 魔法使 (sK), 魔法つかい (sK), まほう使い (sK)
   eng 1. (n) magician; wizard; sorcerer; witch; mage
   spa 1. mago; hechicero; brujo
 
 $ kotoba lookup "to eat" --limit 2 --lang eng
-喫する 【きっする】 [common]
+喫する 【きっする】 [común]
   eng 1. (vs-s, vt) to eat; to drink; to smoke; to take
   eng 2. (vs-s, vt) to suffer (e.g. defeat); to receive a blow
 
-召し上がる 【めしあがる】 [common]
-  forms: 召し上がる, 召しあがる (sK), 召上がる (sK), 召し上る (sK)
+召し上がる 【めしあがる】 [común]
+  formas: 召し上がる, 召しあがる (sK), 召上がる (sK), 召し上る (sK)
   eng 1. (v5r, vt) [hon] to eat; to drink
 ```
 
-Los mensajes y las etiquetas que imprime el programa están, por ahora, en inglés. Los códigos entre corchetes y paréntesis son etiquetas de JMdict: `n` sustantivo, `vt` verbo transitivo, `hon` lenguaje honorífico, `sK` forma de kanji solo para búsqueda, `rK` forma de kanji poco usada. `kotoba info` muestra la atribución, y las descripciones completas de las etiquetas están en la base de datos (tabla `tag`).
+Los mensajes, la ayuda y las etiquetas del programa están en español. Lo que sigue en inglés procede de los datos de JMdict, no del programa: las glosas inglesas, las descripciones de las etiquetas y los códigos de etiqueta y de idioma (`eng`, `spa`). El texto de ayuda propio de `argparse` (`usage:`, `options:`) también sale en inglés. Los códigos entre corchetes y paréntesis son etiquetas de JMdict: `n` sustantivo, `vt` verbo transitivo, `hon` lenguaje honorífico, `sK` forma de kanji solo para búsqueda, `rK` forma de kanji poco usada. `kotoba info` muestra la atribución, y las descripciones completas de las etiquetas están en la base de datos (tabla `tag`).
 
 Opciones útiles:
 
