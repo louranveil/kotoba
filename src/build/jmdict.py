@@ -128,10 +128,10 @@ def read_header(path: Path) -> Header:
         while _ROOT_TAG not in prefix:
             chunk = handle.read(64 * 1024)
             if not chunk:
-                raise JMdictFormatError(f"{path}: no <JMdict> root element found")
+                raise JMdictFormatError(f"{path}: no se encontró el elemento raíz <JMdict>")
             prefix += chunk
             if len(prefix) > _HEADER_LIMIT:
-                raise JMdictFormatError(f"{path}: header larger than {_HEADER_LIMIT} bytes")
+                raise JMdictFormatError(f"{path}: cabecera de más de {_HEADER_LIMIT} bytes")
     head = bytes(prefix).split(_ROOT_TAG, 1)[0]
 
     tags: dict[str, str] = {}
@@ -145,7 +145,7 @@ def read_header(path: Path) -> Header:
     try:
         parser.Parse(head + _ROOT_TAG + b"</JMdict>", True)
     except expat.ExpatError as error:
-        raise JMdictFormatError(f"{path}: invalid DTD ({error})") from error
+        raise JMdictFormatError(f"{path}: DTD no válida ({error})") from error
 
     match = _CREATED_PATTERN.search(head.decode("utf-8", errors="replace"))
     return Header(created=match.group(1) if match else None, tags=tags)
@@ -199,7 +199,7 @@ def _entry_from_element(
 ) -> Entry:
     sequence = element.findtext("ent_seq")
     if sequence is None or not sequence.strip().isdigit():
-        raise JMdictFormatError("entry without a numeric <ent_seq>")
+        raise JMdictFormatError("entrada sin <ent_seq> numérico")
     kanji = tuple(
         KanjiElement(
             text=(item.findtext("keb") or "").strip(),
@@ -260,4 +260,4 @@ def read_entries(
                     element.clear()
                     root.clear()
         except ET.ParseError as error:
-            raise JMdictFormatError(f"{path}: invalid XML ({error})") from error
+            raise JMdictFormatError(f"{path}: XML no válido ({error})") from error

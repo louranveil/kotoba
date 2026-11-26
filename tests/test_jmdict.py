@@ -147,7 +147,7 @@ class MalformedInputTest(TemporaryDirectoryTestCase):
         path = self.directory / "truncated.xml"
         path.write_text(text[: text.index("<entry>", text.index("1000003"))], encoding="utf-8")
         header = jmdict.read_header(path)
-        with self.assertRaises(jmdict.JMdictFormatError):
+        with self.assertRaisesRegex(jmdict.JMdictFormatError, "XML no válido"):
             list(jmdict.read_entries(path, header))
 
     def test_entry_without_sequence_number_raises_a_format_error(self):
@@ -158,7 +158,7 @@ class MalformedInputTest(TemporaryDirectoryTestCase):
             encoding="utf-8",
         )
         header = jmdict.read_header(path)
-        with self.assertRaises(jmdict.JMdictFormatError):
+        with self.assertRaisesRegex(jmdict.JMdictFormatError, "sin <ent_seq> numérico"):
             list(jmdict.read_entries(path, header))
 
 
