@@ -1,0 +1,87 @@
+<?xml version="1.0"?>
+<!DOCTYPE JMnedict [
+<!ELEMENT JMnedict (entry*)>
+<!ELEMENT entry (ent_seq, k_ele*, r_ele+, trans+)>
+<!ELEMENT trans (name_type*, xref*, trans_det*)>
+<!ATTLIST trans_det xml:lang CDATA #IMPLIED>
+<!ENTITY company "company name">
+<!ENTITY fem "female given name or forename">
+<!ENTITY given "given name or forename, gender not specified">
+<!ENTITY place "place name">
+<!ENTITY surname "family or surname">
+<!ENTITY work "work of art, literature, music, etc. name">
+]>
+<!-- JMnedict created: 2026-11-26 -->
+<JMnedict>
+<entry>
+<ent_seq>5000001</ent_seq>
+<k_ele>
+<keb>山田</keb>
+</k_ele>
+<r_ele>
+<reb>やまだ</reb>
+</r_ele>
+<trans>
+<name_type>&surname;</name_type>
+<trans_det>Yamada</trans_det>
+</trans>
+</entry>
+<entry>
+<ent_seq>5000002</ent_seq>
+<k_ele>
+<keb>山田</keb>
+<ke_pri>spec1</ke_pri>
+</k_ele>
+<k_ele>
+<keb>山多</keb>
+</k_ele>
+<r_ele>
+<reb>やまだ</reb>
+<re_pri>spec1</re_pri>
+</r_ele>
+<trans>
+<name_type>&place;</name_type>
+<trans_det>Yamada (city in Iwate)</trans_det>
+<trans_det>Yamada (town in Kagawa)</trans_det>
+</trans>
+</entry>
+<entry>
+<ent_seq>5000003</ent_seq>
+<r_ele>
+<reb>ダークロウ</reb>
+</r_ele>
+<trans>
+<name_type>&work;</name_type>
+<trans_det>Dark Law</trans_det>
+</trans>
+<trans>
+<name_type>&given;</name_type>
+<name_type>&fem;</name_type>
+<trans_det>Darkrou</trans_det>
+<trans_det xml:lang="spa">Darkrou (nombre)</trans_det>
+</trans>
+</entry>
+<entry>
+<ent_seq>5000004</ent_seq>
+<k_ele>
+<keb>杏</keb>
+<ke_inf>ateji</ke_inf>
+</k_ele>
+<r_ele>
+<reb>あん</reb>
+<re_restr>杏</re_restr>
+<re_inf>gikun</re_inf>
+</r_ele>
+<r_ele>
+<reb>きょう</reb>
+</r_ele>
+<trans>
+<name_type>&company;</name_type>
+<xref>杏・1</xref>
+<trans_det>Anzu Inc.</trans_det>
+</trans>
+<trans>
+<name_type>&fem;</name_type>
+</trans>
+</entry>
+</JMnedict>
