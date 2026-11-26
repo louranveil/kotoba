@@ -113,16 +113,21 @@ def build_database(
                         for position, item in enumerate(entry.readings)
                     ],
                 )
+                language_counts: dict[str, int] = {}
                 for position, sense in enumerate(entry.senses):
                     sense_id += 1
+                    language_position = language_counts.get(sense.language, 0)
+                    language_counts[sense.language] = language_position + 1
                     connection.execute(
-                        "INSERT INTO sense (id, entry_id, position, language, pos, field, misc,"
-                        " dialect, notes, restrict_kanji, restrict_reading, xrefs, antonyms,"
-                        " loan_sources) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        "INSERT INTO sense (id, entry_id, position, language_position, language, pos,"
+                        " field, misc, dialect, notes, restrict_kanji, restrict_reading, xrefs,"
+                        " antonyms, loan_sources)"
+                        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                         (
                             sense_id,
                             entry.id,
                             position,
+                            language_position,
                             sense.language,
                             _join(sense.pos),
                             _join(sense.field),

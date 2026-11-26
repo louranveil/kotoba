@@ -105,6 +105,20 @@ class BuildDatabaseTest(TemporaryDirectoryTestCase):
         self.assertEqual(json.loads(xrefs), ["食う・1"])
         self.assertEqual(json.loads(antonyms), ["飲む・1"])
 
+    def test_senses_record_their_position_within_their_language(self):
+        self.build()
+        connection = self.connect()
+        rows = connection.execute(
+            "SELECT position, language_position, language FROM sense WHERE entry_id = ?"
+            " ORDER BY position",
+            (1000002,),
+        ).fetchall()
+        self.assertEqual(rows, [(0, 0, "eng"), (1, 1, "eng"), (2, 0, "spa")])
+        rows = connection.execute(
+            "SELECT language_position FROM sense WHERE entry_id = 1000001 ORDER BY position"
+        ).fetchall()
+        self.assertEqual(rows, [(0,), (0,), (0,)])  # eng, spa y ger, un sentido cada uno
+
     def test_loan_sources_are_stored_as_json(self):
         self.build()
         (value,) = self.connect().execute(

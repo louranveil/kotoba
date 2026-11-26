@@ -6,6 +6,10 @@ Convenciones:
   texto separado por espacios, vacío si no hay ninguno. Los códigos de JMdict no contienen espacios.
 - Los datos poco consultados (referencias cruzadas, antónimos, fuentes de préstamo, restricciones) se
   guardan como una lista JSON.
+- `sense.position` ordena los sentidos de una entrada y `sense.language_position` los ordena dentro de
+  su idioma: JMdict añade los sentidos de cada idioma como un bloque aparte, así que la posición
+  absoluta de un sentido español depende de cuántos sentidos ingleses haya, y la posición dentro del
+  idioma es la que permite decir "es la primera acepción".
 - `reading.norm` es la lectura en hiragana de ancho completo (ver `kotoba.core.kana.normalize_reading`);
   las búsquedas por lectura comparan contra esa columna para que katakana e hiragana coincidan.
 - `entry.common` y los `common` de cada forma siguen las prioridades que EDRDG marca con "(P)".
@@ -63,6 +67,7 @@ CREATE TABLE sense (
     id               INTEGER PRIMARY KEY,
     entry_id         INTEGER NOT NULL REFERENCES entry(id),
     position         INTEGER NOT NULL,
+    language_position INTEGER NOT NULL,
     language         TEXT NOT NULL,
     pos              TEXT NOT NULL,
     field            TEXT NOT NULL,

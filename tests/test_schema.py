@@ -33,7 +33,7 @@ class SchemaTest(unittest.TestCase):
     def test_full_text_search_ignores_accents_and_case(self):
         self.connection.execute("INSERT INTO entry VALUES (1, 0, '')")
         self.connection.execute(
-            "INSERT INTO sense VALUES (1, 1, 0, 'spa', '', '', '', '', '', '', '', '', '', '')"
+            "INSERT INTO sense VALUES (1, 1, 0, 0, 'spa', '', '', '', '', '', '', '', '', '', '')"
         )
         self.connection.execute(
             "INSERT INTO gloss (sense_id, position, language, text) VALUES (1, 0, 'spa', 'Señal ídem')"
