@@ -1,6 +1,6 @@
-import shutil
 import sqlite3
 import unittest
+from datetime import date
 
 from kotoba.build import database
 from kotoba.core import schema
@@ -297,6 +297,36 @@ class WordContentTest(DictionaryTestCase):
     def test_returned_meta_is_a_copy(self):
         self.dictionary.meta["x"] = "y"
         self.assertNotIn("x", self.dictionary.meta)
+
+
+class FreshnessTest(DictionaryTestCase):
+    def setUp(self):
+        super().setUp()
+        self.dictionary = self.open_fixture()  # JMdict creado el 2026-11-26
+
+    def test_age_counts_the_days_since_the_jmdict_date(self):
+        self.assertEqual(self.dictionary.source_age_days(date(2026, 11, 26)), 0)
+        self.assertEqual(self.dictionary.source_age_days(date(2026, 12, 6)), 10)
+
+    def test_data_is_stale_only_after_thirty_days(self):
+        self.assertFalse(self.dictionary.is_stale(date(2026, 12, 26)))  # 30 días
+        self.assertTrue(self.dictionary.is_stale(date(2026, 12, 27)))  # 31 días
+
+    def test_missing_date_gives_no_age_and_is_not_stale(self):
+        xml = "<?xml version='1.0'?><!DOCTYPE JMdict []><JMdict></JMdict>"
+        dictionary = self.open_from_xml(xml)
+        self.assertIsNone(dictionary.source_age_days())
+        self.assertFalse(dictionary.is_stale())
+
+    def test_unreadable_date_gives_no_age(self):
+        path = self.directory / "bad-date.sqlite"
+        database.build_database(path, self.mini_jmdict_gz())
+        connection = sqlite3.connect(path)
+        connection.execute("UPDATE meta SET value = 'yesterday' WHERE key = 'jmdict_created'")
+        connection.commit()
+        connection.close()
+        with Dictionary(path) as dictionary:
+            self.assertIsNone(dictionary.source_age_days())
 
 
 class OpeningTest(DictionaryTestCase):

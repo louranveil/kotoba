@@ -14,6 +14,7 @@ import json
 import re
 import sqlite3
 from collections.abc import Iterable
+from datetime import date
 from pathlib import Path
 
 from kotoba.core import schema
@@ -28,6 +29,10 @@ from kotoba.core.model import (
 
 _WORD_PATTERN = re.compile(r"\w+", re.UNICODE)
 _MAX_CODE_POINT = "\U0010ffff"
+
+# La licencia de EDRDG exige actualizar los datos con regularidad; un servidor debe hacerlo al menos
+# una vez al mes. Pasado este plazo, los adaptadores avisan de que conviene ejecutar `kotoba build --refresh`.
+STALE_AFTER_DAYS = 30
 
 
 class DatabaseError(Exception):
@@ -80,6 +85,22 @@ class Dictionary:
         if self._tags is None:
             self._tags = dict(self._connection.execute("SELECT code, description FROM tag"))
         return dict(self._tags)
+
+    def source_age_days(self, today: date | None = None) -> int | None:
+        """Días desde la fecha de generación de JMdict, o None si la base no la registra."""
+        created = self._meta.get("jmdict_created")
+        if not created:
+            return None
+        try:
+            created_date = date.fromisoformat(created)
+        except ValueError:
+            return None
+        return ((today or date.today()) - created_date).days
+
+    def is_stale(self, today: date | None = None) -> bool:
+        """Indica si los datos tienen más de `STALE_AFTER_DAYS` días."""
+        age = self.source_age_days(today)
+        return age is not None and age > STALE_AFTER_DAYS
 
     def get(self, entry_id: int, languages: Iterable[str] | None = None) -> Word | None:
         """Devuelve la entrada con ese número de JMdict, o None si no existe."""
