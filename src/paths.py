@@ -10,8 +10,9 @@ import sys
 from collections.abc import Mapping
 from pathlib import Path
 
+from kotoba.build.sources import JMDICT, Source
+
 ENV_DATA_DIR = "KOTOBA_DATA_DIR"
-DATABASE_NAME = "kotoba.sqlite"
 
 
 def default_data_dir(
@@ -47,5 +48,6 @@ def downloads_dir(data_dir: Path) -> Path:
     return Path(data_dir) / "downloads"
 
 
-def database_path(data_dir: Path) -> Path:
-    return Path(data_dir) / DATABASE_NAME
+def database_path(data_dir: Path, source: Source = JMDICT) -> Path:
+    """Fichero SQLite de una fuente: `kotoba.sqlite` para las palabras y `names.sqlite` para los nombres."""
+    return Path(data_dir) / source.database_name

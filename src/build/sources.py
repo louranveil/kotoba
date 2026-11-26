@@ -18,6 +18,12 @@ class Source:
 
     key: str
     """Identificador estable: prefija las claves de `meta` y se guarda en la base (`jmdict`)."""
+    topic: str
+    """Nombre con el que los usuarios eligen la fuente en la línea de comandos (`words`)."""
+    subject: str
+    """Qué contiene la base, en español, para los mensajes (`palabras`)."""
+    multilingual: bool
+    """Si el fichero trae glosas en varios idiomas y tiene sentido filtrarlas."""
     label: str
     """Nombre del fichero tal como lo escribe EDRDG, para los mensajes (`JMdict`)."""
     url: str
@@ -46,6 +52,9 @@ def _attribution(description: str, project_url: str, *, other_languages: bool) -
 
 JMDICT = Source(
     key="jmdict",
+    topic="words",
+    subject="palabras",
+    multilingual=True,
     label="JMdict",
     url=JMDICT_URL,
     project_url=JMDICT_PROJECT_URL,
@@ -57,6 +66,9 @@ JMDICT = Source(
 
 JMNEDICT = Source(
     key="jmnedict",
+    topic="names",
+    subject="nombres propios",
+    multilingual=False,
     label="JMnedict",
     url=JMNEDICT_URL,
     project_url=JMNEDICT_PROJECT_URL,

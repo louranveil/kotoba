@@ -4,7 +4,7 @@ from unittest import mock
 
 from kotoba import paths
 from kotoba.build import download, pipeline
-from kotoba.build.sources import JMDICT_URL
+from kotoba.build.sources import JMDICT_URL, JMNEDICT, JMNEDICT_URL
 from kotoba.core.dictionary import Dictionary
 from support import TemporaryDirectoryTestCase
 
@@ -30,7 +30,7 @@ class BuildFromLocalFileTest(TemporaryDirectoryTestCase):
     def build(self, **options):
         messages = []
         result = pipeline.build_dictionary(
-            self.data_dir, jmdict_file=self.source, log=messages.append, **options
+            self.data_dir, source_file=self.source, log=messages.append, **options
         )
         return result, messages
 
@@ -52,7 +52,7 @@ class BuildFromLocalFileTest(TemporaryDirectoryTestCase):
         result, messages = self.build()
         self.assertFalse(result.rebuilt)
         self.assertIsNone(result.stats)
-        self.assertIn("La base de datos ya está al día", messages)
+        self.assertIn("La base de datos de palabras ya está al día", messages)
 
     def test_force_rebuilds_even_when_up_to_date(self):
         self.build()
@@ -93,7 +93,7 @@ class BuildFromLocalFileTest(TemporaryDirectoryTestCase):
     def test_progress_callback_is_forwarded(self):
         seen = []
         pipeline.build_dictionary(
-            self.data_dir, jmdict_file=self.source, progress=seen.append
+            self.data_dir, source_file=self.source, progress=seen.append
         )
         self.assertEqual(seen[-1], 5)
 
@@ -140,6 +140,57 @@ class BuildWithDownloadTest(TemporaryDirectoryTestCase):
             with self.assertRaises(download.DownloadError):
                 pipeline.build_dictionary(self.data_dir)
         self.assertFalse(paths.database_path(self.data_dir).exists())
+
+
+
+class NamesSourceTest(TemporaryDirectoryTestCase):
+    def setUp(self):
+        super().setUp()
+        self.data_dir = self.directory / "data"
+        self.source_file = self.mini_jmnedict_gz()
+
+    def build(self, **options):
+        messages = []
+        result = pipeline.build_dictionary(
+            self.data_dir, source=JMNEDICT, source_file=self.source_file, log=messages.append, **options
+        )
+        return result, messages
+
+    def test_the_database_is_named_after_the_source_and_leaves_the_words_one_alone(self):
+        result, messages = self.build()
+        self.assertEqual(result.database, self.data_dir / "names.sqlite")
+        self.assertEqual(result.stats.entries, 4)
+        self.assertFalse(paths.database_path(self.data_dir).exists())
+        self.assertIn("Construyendo la base de datos de nombres propios...", messages)
+
+    def test_records_the_hash_under_the_source_prefix(self):
+        result, _ = self.build()
+        with Dictionary(result.database) as dictionary:
+            self.assertEqual(dictionary.meta["jmnedict_sha256"], result.manifest.sha256)
+
+    def test_second_build_with_the_same_file_is_skipped(self):
+        self.build()
+        result, messages = self.build()
+        self.assertFalse(result.rebuilt)
+        self.assertIn("La base de datos de nombres propios ya está al día", messages)
+
+    def test_languages_are_ignored_because_names_have_none_to_filter(self):
+        result, _ = self.build(languages=["spa"])
+        with Dictionary(result.database) as dictionary:
+            self.assertEqual(dictionary.meta["languages"], "all")
+            self.assertEqual(len(dictionary.lookup("山田")), 2)
+        self.assertFalse(self.build(languages=["spa"])[0].rebuilt)
+
+    def test_downloads_its_own_file(self):
+        fetch = mock.Mock(
+            return_value=download.Download(
+                path=self.source_file, manifest=pipeline.local_manifest(self.source_file), changed=True
+            )
+        )
+        with mock.patch("kotoba.build.pipeline.download.fetch", fetch):
+            result = pipeline.build_dictionary(self.data_dir, source=JMNEDICT)
+        fetch.assert_called_once_with(JMNEDICT_URL, paths.downloads_dir(self.data_dir), refresh=False)
+        self.assertTrue(result.downloaded)
 
 
 if __name__ == "__main__":

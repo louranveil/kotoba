@@ -154,7 +154,7 @@ def _command_build(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
         refresh=args.refresh,
         force=args.force,
         languages=_languages(args.languages),
-        jmdict_file=args.jmdict_file,
+        source_file=args.jmdict_file,
         log=lambda message: print(message, file=out, flush=True),
         progress=progress,
     )

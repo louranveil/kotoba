@@ -114,7 +114,7 @@ class BuildCommandTest(CommandTestCase):
     def test_builds_and_reports_the_steps(self):
         code, out, err = self.build()
         self.assertEqual(code, cli.EXIT_OK)
-        self.assertIn("Construyendo la base de datos...", out)
+        self.assertIn("Construyendo la base de datos de palabras...", out)
         self.assertIn("5 entradas", out)
 
     def test_second_build_says_it_is_up_to_date(self):
@@ -141,7 +141,7 @@ class BuildCommandTest(CommandTestCase):
     def test_force_rebuilds(self):
         self.build()
         _, out, _ = self.build("--force")
-        self.assertIn("Construyendo la base de datos...", out)
+        self.assertIn("Construyendo la base de datos de palabras...", out)
 
     def test_languages_option_is_applied(self):
         self.build("--languages", "spa, ENG")

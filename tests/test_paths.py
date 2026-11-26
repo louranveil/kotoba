@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest import mock
 
 from kotoba import paths
+from kotoba.build.sources import JMDICT, JMNEDICT
 
 HOME = Path("/home/someone")
 
@@ -60,6 +61,11 @@ class LayoutTest(unittest.TestCase):
         base = Path("/data")
         self.assertEqual(paths.downloads_dir(base), base / "downloads")
         self.assertEqual(paths.database_path(base), base / "kotoba.sqlite")
+
+    def test_each_source_has_its_own_database_file(self):
+        base = Path("/data")
+        self.assertEqual(paths.database_path(base, JMDICT), base / "kotoba.sqlite")
+        self.assertEqual(paths.database_path(base, JMNEDICT), base / "names.sqlite")
 
 
 if __name__ == "__main__":
