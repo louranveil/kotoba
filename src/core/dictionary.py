@@ -80,6 +80,11 @@ class Dictionary:
         return dict(self._meta)
 
     @property
+    def source_key(self) -> str:
+        """Fuente de la base: `jmdict` (palabras) o `jmnedict` (nombres propios)."""
+        return self._meta.get("source", "jmdict")
+
+    @property
     def tags(self) -> dict[str, str]:
         """Descripción de cada código de etiqueta (`uk` -> "word usually written using kana alone")."""
         if self._tags is None:
@@ -87,8 +92,8 @@ class Dictionary:
         return dict(self._tags)
 
     def source_age_days(self, today: date | None = None) -> int | None:
-        """Días desde la fecha de generación de JMdict, o None si la base no la registra."""
-        created = self._meta.get("jmdict_created")
+        """Días desde la fecha de generación del fichero fuente, o None si la base no la registra."""
+        created = self._meta.get(f"{self.source_key}_created")
         if not created:
             return None
         try:

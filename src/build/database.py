@@ -1,4 +1,4 @@
-"""Construcción de la base de datos SQLite a partir de JMdict."""
+"""Construcción de una base de datos SQLite a partir de un fichero de EDRDG (JMdict o JMnedict)."""
 
 import json
 import os
@@ -10,13 +10,16 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from kotoba import __version__
-from kotoba.build import jmdict
+from kotoba.build import jmdict, jmnedict
 from kotoba.build.download import Manifest
-from kotoba.build.sources import ATTRIBUTION
+from kotoba.build.sources import JMDICT, JMNEDICT, Source
 from kotoba.core import schema
 from kotoba.core.kana import normalize_reading
 
 _PROGRESS_EVERY = 10_000
+
+# Cada fuente aporta un lector que produce los mismos objetos `Entry`.
+_READERS = {JMDICT.key: jmdict, JMNEDICT.key: jmnedict}
 
 
 @dataclass(frozen=True)
@@ -49,13 +52,14 @@ def _loan_source_json(sources: Iterable[jmdict.LoanSource]) -> str:
 
 def build_database(
     database_path: Path,
-    jmdict_path: Path,
+    source_path: Path,
     *,
+    source: Source = JMDICT,
     manifest: Manifest | None = None,
     languages: Iterable[str] | None = None,
     progress: Callable[[int], None] | None = None,
 ) -> BuildStats:
-    """Crea `database_path` con el contenido de `jmdict_path`.
+    """Crea `database_path` con el contenido de `source_path`, un fichero de la fuente `source`.
 
     La base se construye en un fichero temporal vecino y solo reemplaza a la anterior al terminar sin
     errores: una construcción fallida no deja una base a medias. `manifest` (de `download.fetch`)
@@ -68,7 +72,8 @@ def build_database(
     temporary.unlink(missing_ok=True)
     wanted = sorted(set(languages)) if languages is not None else None
 
-    header = jmdict.read_header(jmdict_path)
+    reader = _READERS[source.key]
+    header = reader.read_header(source_path)
     connection = sqlite3.connect(temporary)
     try:
         connection.execute("PRAGMA journal_mode = OFF")
@@ -82,7 +87,7 @@ def build_database(
         counts = {"entries": 0, "kanji": 0, "readings": 0, "senses": 0, "glosses": 0}
         sense_id = 0
         with connection:
-            for entry in jmdict.read_entries(jmdict_path, header, languages=wanted):
+            for entry in reader.read_entries(source_path, header, languages=wanted):
                 connection.execute(
                     "INSERT INTO entry (id, common, pos) VALUES (?, ?, ?)",
                     (entry.id, int(entry.common), _join(entry.pos)),
@@ -164,21 +169,24 @@ def build_database(
                 "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 "languages": ",".join(wanted) if wanted is not None else "all",
                 "entry_count": str(counts["entries"]),
-                "attribution": ATTRIBUTION,
+                "attribution": source.attribution,
             }
+            if source.key != JMDICT.key:
+                # Las bases de palabras anteriores no tienen esta clave y se leen como `jmdict`.
+                meta["source"] = source.key
             if header.created is not None:
-                meta["jmdict_created"] = header.created
+                meta[f"{source.key}_created"] = header.created
             if manifest is not None:
                 meta.update(
                     {
-                        "jmdict_url": manifest.url,
-                        "jmdict_sha256": manifest.sha256,
-                        "jmdict_size": str(manifest.size),
-                        "jmdict_downloaded_at": manifest.downloaded_at,
+                        f"{source.key}_url": manifest.url,
+                        f"{source.key}_sha256": manifest.sha256,
+                        f"{source.key}_size": str(manifest.size),
+                        f"{source.key}_downloaded_at": manifest.downloaded_at,
                     }
                 )
                 if manifest.last_modified is not None:
-                    meta["jmdict_last_modified"] = manifest.last_modified
+                    meta[f"{source.key}_last_modified"] = manifest.last_modified
             connection.executemany("INSERT INTO meta (key, value) VALUES (?, ?)", sorted(meta.items()))
         if progress is not None:
             progress(counts["entries"])

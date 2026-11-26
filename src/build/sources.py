@@ -1,19 +1,69 @@
 """Fuentes de datos que Kotoba descarga y la atribución que debe acompañarlas."""
 
+from dataclasses import dataclass
+
 # EDRDG sirve el mismo fichero desde ftp.edrdg.org, pero ese host presenta un certificado a nombre de
 # otro dominio; www.edrdg.org lo sirve con un certificado válido y las mismas cabeceras.
 JMDICT_URL = "https://www.edrdg.org/pub/Nihongo/JMdict.gz"
+JMNEDICT_URL = "https://www.edrdg.org/pub/Nihongo/JMnedict.xml.gz"
 
 JMDICT_PROJECT_URL = "https://www.edrdg.org/wiki/JMdict-EDICT_Dictionary_Project.html"
+JMNEDICT_PROJECT_URL = "https://www.edrdg.org/enamdict/enamdict_doc.html"
 EDRDG_LICENCE_URL = "https://www.edrdg.org/edrdg/licence.html"
 
-# La licencia de EDRDG pide reconocer el uso y la procedencia de los ficheros. Esta frase se guarda en
-# la tabla `meta` de cada base construida y la muestran los adaptadores.
-ATTRIBUTION = (
-    "Esta base de datos se ha construido con el fichero de diccionario JMdict, propiedad del Electronic "
-    "Dictionary Research and Development Group (EDRDG) y usado conforme a la licencia del Grupo "
-    f"({EDRDG_LICENCE_URL}), Creative Commons Attribution-ShareAlike 4.0. "
-    f"Página del proyecto: {JMDICT_PROJECT_URL}. "
-    "Las traducciones a idiomas distintos del inglés están cubiertas por un copyright independiente que "
-    "pertenece a sus compiladores."
+
+@dataclass(frozen=True)
+class Source:
+    """Un fichero de EDRDG que se convierte en una base de datos propia."""
+
+    key: str
+    """Identificador estable: prefija las claves de `meta` y se guarda en la base (`jmdict`)."""
+    label: str
+    """Nombre del fichero tal como lo escribe EDRDG, para los mensajes (`JMdict`)."""
+    url: str
+    project_url: str
+    database_name: str
+    """Nombre del fichero SQLite dentro de la carpeta de datos."""
+    attribution: str
+    """Frase que se guarda en la tabla `meta` y muestran los adaptadores."""
+
+
+def _attribution(description: str, project_url: str, *, other_languages: bool) -> str:
+    # La licencia de EDRDG pide reconocer el uso y la procedencia de los ficheros.
+    text = (
+        f"Esta base de datos se ha construido con {description}, propiedad del Electronic "
+        "Dictionary Research and Development Group (EDRDG) y usado conforme a la licencia del Grupo "
+        f"({EDRDG_LICENCE_URL}), Creative Commons Attribution-ShareAlike 4.0. "
+        f"Página del proyecto: {project_url}."
+    )
+    if other_languages:
+        text += (
+            " Las traducciones a idiomas distintos del inglés están cubiertas por un copyright "
+            "independiente que pertenece a sus compiladores."
+        )
+    return text
+
+
+JMDICT = Source(
+    key="jmdict",
+    label="JMdict",
+    url=JMDICT_URL,
+    project_url=JMDICT_PROJECT_URL,
+    database_name="kotoba.sqlite",
+    attribution=_attribution(
+        "el fichero de diccionario JMdict", JMDICT_PROJECT_URL, other_languages=True
+    ),
 )
+
+JMNEDICT = Source(
+    key="jmnedict",
+    label="JMnedict",
+    url=JMNEDICT_URL,
+    project_url=JMNEDICT_PROJECT_URL,
+    database_name="names.sqlite",
+    attribution=_attribution(
+        "el fichero de nombres propios JMnedict", JMNEDICT_PROJECT_URL, other_languages=False
+    ),
+)
+
+SOURCES = {source.key: source for source in (JMDICT, JMNEDICT)}
