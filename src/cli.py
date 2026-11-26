@@ -55,7 +55,7 @@ def format_sense(sense: SenseView, number: int) -> str:
     for note in sense.notes:
         line += f" -- {note}"
     if sense.xrefs:
-        line += f" (see {', '.join(sense.xrefs)})"
+        line += f" (véase {', '.join(sense.xrefs)})"
     if sense.antonyms:
         line += f" (ant. {', '.join(sense.antonyms)})"
     return line
@@ -68,13 +68,13 @@ def format_word(word: Word) -> str:
         readings = "、".join(reading.text for reading in word.readings)
         title += f" 【{readings}】"
     if word.common:
-        title += " [common]"
+        title += " [común]"
     lines = [title]
     if len(word.kanji) > 1:
         forms = ", ".join(
             f"{form.text} ({' '.join(form.info)})" if form.info else form.text for form in word.kanji
         )
-        lines.append(f"  forms: {forms}")
+        lines.append(f"  formas: {forms}")
     if word.pos and not any(sense.pos for sense in word.senses):
         # JMdict anota la categoría gramatical solo en los sentidos ingleses: si el filtro de idiomas
         # los oculta, se muestra la de la entrada para no perderla.
@@ -84,70 +84,70 @@ def format_word(word: Word) -> str:
         counters[sense.language] = counters.get(sense.language, 0) + 1
         lines.append(format_sense(sense, counters[sense.language]))
     if not word.senses:
-        lines.append("  (no glosses in the selected languages)")
+        lines.append("  (sin glosas en los idiomas seleccionados)")
     return "\n".join(lines)
 
 
 def _add_data_dir(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--data-dir",
-        metavar="DIR",
-        help=f"folder for the downloaded files and the database (default: ${paths.ENV_DATA_DIR} "
-        "or the user data directory)",
+        metavar="CARPETA",
+        help=f"carpeta de los ficheros descargados y de la base de datos (por defecto: ${paths.ENV_DATA_DIR} "
+        "o el directorio de datos del usuario)",
     )
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="kotoba",
-        description="Offline Japanese dictionary built on the open EDRDG data.",
+        description="Diccionario de japonés sin conexión sobre los datos abiertos de EDRDG.",
     )
     parser.add_argument("--version", action="version", version=f"kotoba {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
 
-    build = commands.add_parser("build", help="download JMdict and build the local database")
+    build = commands.add_parser("build", help="descarga JMdict y construye la base de datos local")
     _add_data_dir(build)
     build.add_argument(
         "--refresh",
         action="store_true",
-        help="check EDRDG for a newer JMdict (EDRDG requires regular updates)",
+        help="pregunta a EDRDG si hay un JMdict más reciente (EDRDG exige actualizar con regularidad)",
     )
-    build.add_argument("--force", action="store_true", help="rebuild even if the database is up to date")
+    build.add_argument("--force", action="store_true", help="reconstruye aunque la base de datos ya esté al día")
     build.add_argument(
         "--languages",
-        metavar="CODES",
-        help="comma-separated ISO 639-2 codes to keep, for example eng,spa (default: all)",
+        metavar="CÓDIGOS",
+        help="códigos ISO 639-2 separados por comas que se conservan, por ejemplo eng,spa (por defecto: todos)",
     )
     build.add_argument(
         "--jmdict-file",
-        metavar="FILE",
+        metavar="FICHERO",
         type=Path,
-        help="build from this JMdict file (plain or .gz) instead of downloading",
+        help="construye desde este fichero JMdict (plano o .gz) en lugar de descargarlo",
     )
 
-    lookup = commands.add_parser("lookup", help="look up a word by kanji, reading or meaning")
+    lookup = commands.add_parser("lookup", help="busca una palabra por kanji, lectura o significado")
     _add_data_dir(lookup)
-    lookup.add_argument("query", help="kanji, kana, or an English or Spanish word")
-    lookup.add_argument("--lang", metavar="CODES", help="comma-separated languages to search and show")
-    lookup.add_argument("--limit", type=int, default=10, help="maximum number of results (default: 10)")
-    lookup.add_argument("--json", action="store_true", help="print the results as JSON")
+    lookup.add_argument("query", help="kanji, kana o una palabra en inglés o español")
+    lookup.add_argument("--lang", metavar="CÓDIGOS", help="idiomas separados por comas en los que buscar y que mostrar")
+    lookup.add_argument("--limit", type=int, default=10, help="número máximo de resultados (por defecto: 10)")
+    lookup.add_argument("--json", action="store_true", help="imprime los resultados en JSON")
 
-    info = commands.add_parser("info", help="show where the data comes from and how old it is")
+    info = commands.add_parser("info", help="muestra de dónde proceden los datos y su antigüedad")
     _add_data_dir(info)
     return parser
 
 
 def _stale_message(age: int) -> str:
     return (
-        f"the data is {age} days old (EDRDG requires updates at least every {STALE_AFTER_DAYS} days); "
-        "run `kotoba build --refresh`"
+        f"los datos tienen {age} días (EDRDG exige actualizarlos al menos cada {STALE_AFTER_DAYS} días); "
+        "ejecuta `kotoba build --refresh`"
     )
 
 
 def _command_build(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
     def progress(count: int) -> None:
         if count % _PROGRESS_STEP == 0:
-            print(f"  {count} entries", file=err, flush=True)
+            print(f"  {count} entradas", file=err, flush=True)
 
     pipeline.build_dictionary(
         paths.resolve_data_dir(args.data_dir),
@@ -168,13 +168,13 @@ def _command_lookup(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
         age = dictionary.source_age_days(_today())
         stale = dictionary.is_stale(_today())
     if stale and age is not None:
-        print(f"kotoba: warning: {_stale_message(age)}", file=err)
+        print(f"kotoba: aviso: {_stale_message(age)}", file=err)
     if args.json:
         print(json.dumps([dataclasses.asdict(word) for word in words], ensure_ascii=False, indent=2), file=out)
     elif words:
         print("\n\n".join(format_word(word) for word in words), file=out)
     if not words:
-        print(f"kotoba: no results for {args.query!r}", file=err)
+        print(f"kotoba: sin resultados para {args.query!r}", file=err)
         return EXIT_NO_RESULTS
     return EXIT_OK
 
@@ -185,18 +185,22 @@ def _command_info(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
         meta = dictionary.meta
         age = dictionary.source_age_days(_today())
         stale = dictionary.is_stale(_today())
-    print(f"Database:       {database}", file=out)
-    print(f"Entries:        {meta.get('entry_count', '?')}", file=out)
-    created = meta.get("jmdict_created", "unknown")
-    print(f"JMdict created: {created}" + (f" ({age} days ago)" if age is not None else ""), file=out)
-    print(f"Languages:      {meta.get('languages', '?')}", file=out)
-    print(f"Built:          {meta.get('built_at', '?')} with kotoba {meta.get('kotoba_version', '?')}", file=out)
+    created = meta.get("jmdict_created", "desconocida")
+    rows = [
+        ("Base de datos:", str(database)),
+        ("Entradas:", meta.get("entry_count", "?")),
+        ("JMdict creado:", created + (f" (hace {age} días)" if age is not None else "")),
+        ("Idiomas:", meta.get("languages", "?")),
+        ("Construida:", f"{meta.get('built_at', '?')} con kotoba {meta.get('kotoba_version', '?')}"),
+    ]
     if "jmdict_url" in meta:
-        print(f"Source:         {meta['jmdict_url']}", file=out)
-        print(f"Source SHA-256: {meta.get('jmdict_sha256', '?')}", file=out)
-    print(f"Attribution:    {meta.get('attribution', '')}", file=out)
+        rows.append(("Fuente:", meta["jmdict_url"]))
+        rows.append(("SHA-256 fuente:", meta.get("jmdict_sha256", "?")))
+    rows.append(("Atribución:", meta.get("attribution", "")))
+    for label, value in rows:
+        print(f"{label:<16}{value}", file=out)
     if stale and age is not None:
-        print(f"kotoba: warning: {_stale_message(age)}", file=err)
+        print(f"kotoba: aviso: {_stale_message(age)}", file=err)
     return EXIT_OK
 
 

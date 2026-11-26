@@ -43,7 +43,7 @@ def word(senses=(), kanji=(), readings=("ことば",), common=False):
 class FormatWordTest(unittest.TestCase):
     def test_word_with_kanji_shows_the_readings_and_the_common_mark(self):
         text = cli.format_word(word([sense()], kanji=[("言葉", ())], common=True))
-        self.assertEqual(text.splitlines()[0], "言葉 【ことば】 [common]")
+        self.assertEqual(text.splitlines()[0], "言葉 【ことば】 [común]")
 
     def test_kana_only_word_shows_just_the_reading(self):
         text = cli.format_word(word([sense()], readings=("パン",)))
@@ -51,7 +51,7 @@ class FormatWordTest(unittest.TestCase):
 
     def test_several_kanji_forms_are_listed_with_their_codes(self):
         text = cli.format_word(word([sense()], kanji=[("言葉", ()), ("詞", ("iK",))]))
-        self.assertIn("  forms: 言葉, 詞 (iK)", text.splitlines())
+        self.assertIn("  formas: 言葉, 詞 (iK)", text.splitlines())
 
     def test_senses_are_numbered_within_each_language(self):
         senses = [
@@ -76,7 +76,7 @@ class FormatWordTest(unittest.TestCase):
         self.assertEqual(
             line,
             "  eng 1. (v1, vt) [uk, food] to eat; to live on -- also used for medicine"
-            " (see 食う・1) (ant. 飲む・1)",
+            " (véase 食う・1) (ant. 飲む・1)",
         )
 
     def test_entry_pos_is_shown_when_no_visible_sense_has_one(self):
@@ -92,7 +92,7 @@ class FormatWordTest(unittest.TestCase):
 
     def test_word_without_senses_says_so(self):
         text = cli.format_word(word([]))
-        self.assertIn("(no glosses in the selected languages)", text)
+        self.assertIn("(sin glosas en los idiomas seleccionados)", text)
 
 
 class CommandTestCase(TemporaryDirectoryTestCase):
@@ -146,7 +146,7 @@ class BuildCommandTest(CommandTestCase):
     def test_languages_option_is_applied(self):
         self.build("--languages", "spa, ENG")
         _, out, _ = run("info", "--data-dir", str(self.data_dir))
-        self.assertIn("Languages:      eng,spa", out)
+        self.assertIn("Idiomas:        eng,spa", out)
 
     def test_missing_local_file_is_reported_as_an_error(self):
         code, _, err = run(
@@ -180,7 +180,7 @@ class LookupCommandTest(CommandTestCase):
     def test_prints_the_entry(self):
         code, out, _ = self.lookup("言葉")
         self.assertEqual(code, cli.EXIT_OK)
-        self.assertIn("言葉 【ことば】 [common]", out)
+        self.assertIn("言葉 【ことば】 [común]", out)
         self.assertIn("eng 1. (n) word; words; language", out)
         self.assertIn("spa 1. palabra; lengua", out)
 
@@ -211,7 +211,7 @@ class LookupCommandTest(CommandTestCase):
         code, out, err = self.lookup("存在しない")
         self.assertEqual(code, cli.EXIT_NO_RESULTS)
         self.assertEqual(out, "")
-        self.assertIn("no results", err)
+        self.assertIn("sin resultados", err)
 
     def test_limit_option(self):
         _, out, _ = self.lookup("あ", "--limit", "1")
@@ -226,9 +226,9 @@ class LookupCommandTest(CommandTestCase):
         with mock.patch("kotoba.cli._today", return_value=date(2027, 1, 30)):
             code, out, err = self.lookup("言葉")
         self.assertEqual(code, cli.EXIT_OK)
-        self.assertIn("warning", err)
+        self.assertIn("aviso", err)
         self.assertIn("kotoba build --refresh", err)
-        self.assertNotIn("warning", out)
+        self.assertNotIn("aviso", out)
 
     def test_fresh_data_prints_no_warning(self):
         with mock.patch("kotoba.cli._today", return_value=date(2026, 11, 27)):
@@ -245,16 +245,16 @@ class InfoCommandTest(CommandTestCase):
         with mock.patch("kotoba.cli._today", return_value=date(2026, 11, 28)):
             code, out, err = run("info", "--data-dir", str(self.data_dir))
         self.assertEqual(code, cli.EXIT_OK)
-        self.assertIn("Entries:        5", out)
-        self.assertIn("JMdict created: 2026-11-26 (2 days ago)", out)
-        self.assertIn("Source SHA-256:", out)
+        self.assertIn("Entradas:       5", out)
+        self.assertIn("JMdict creado:  2026-11-26 (hace 2 días)", out)
+        self.assertIn("SHA-256 fuente: ", out)
         self.assertIn("Electronic Dictionary Research and Development Group", out)
         self.assertEqual(err, "")
 
     def test_warns_when_the_data_is_stale(self):
         with mock.patch("kotoba.cli._today", return_value=date(2027, 3, 1)):
             _, _, err = run("info", "--data-dir", str(self.data_dir))
-        self.assertIn("warning", err)
+        self.assertIn("aviso", err)
 
     def test_missing_database_is_an_error(self):
         code, _, err = run("info", "--data-dir", str(self.directory / "empty"))
@@ -275,6 +275,20 @@ class ArgumentsTest(unittest.TestCase):
             cli.main(["--version"])
         self.assertEqual(raised.exception.code, 0)
         self.assertEqual(out.getvalue().strip(), f"kotoba {__version__}")
+
+    def test_help_is_written_in_spanish(self):
+        for command, phrase in [
+            ([], "Diccionario de japonés sin conexión"),
+            (["build"], "reconstruye aunque la base de datos ya esté al día"),
+            (["lookup"], "número máximo de resultados"),
+            (["info"], "carpeta de los ficheros descargados"),
+        ]:
+            with self.subTest(command=command):
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as raised:
+                    cli.main([*command, "--help"])
+                self.assertEqual(raised.exception.code, 0)
+                self.assertIn(phrase, " ".join(out.getvalue().split()))
 
     def test_languages_parsing(self):
         self.assertIsNone(cli._languages(None))
