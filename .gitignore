@@ -11,7 +11,7 @@ __pycache__/
 *.so
 
 # Distribution / packaging
-# Anchored to the root so that the source package src/build/ is not ignored.
+# Anclado a la raíz para que el paquete fuente src/build/ no se ignore.
 .Python
 /build/
 develop-eggs/
@@ -177,7 +177,7 @@ pyrightconfig.json
 # End of https://www.toptal.com/developers/gitignore/api/python
 
 ### Kotoba ###
-# Downloaded source files and the generated dictionary database are never committed.
+# Los ficheros fuente descargados y la base de datos generada del diccionario no se suben nunca.
 /data/
 *.sqlite
 *.sqlite3
