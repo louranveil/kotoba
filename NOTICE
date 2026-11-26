@@ -1,0 +1,20 @@
+Kotoba
+Copyright (c) 2026 louranveil, released under the MIT License (see LICENSE).
+
+Kotoba does not include or redistribute any dictionary data. It downloads the source files from their publishers on the user's machine and builds a local database from them. The data keeps the licence of its owners, listed below.
+
+JMdict
+------
+This software uses the JMdict dictionary file. The file is the property of the Electronic Dictionary Research and Development Group (EDRDG) and is used in conformance with the Group's licence.
+
+- Project page: https://www.edrdg.org/wiki/JMdict-EDICT_Dictionary_Project.html
+- Licence statement: https://www.edrdg.org/edrdg/licence.html
+- Licence deed: Creative Commons Attribution-ShareAlike 4.0 International, https://creativecommons.org/licenses/by-sa/4.0/
+
+The translational equivalents in languages other than English (for example the Spanish glosses) are covered by separate copyright held by the compilers of that material, as stated in the EDRDG licence statement. See the WWWJDIC documentation for the sources of each language: https://www.edrdg.org/wwwjdic/wwwjdicinf.html
+
+A database built by Kotoba contains material from JMdict, so it is a derived work under the same Creative Commons Attribution-ShareAlike 4.0 licence. For that reason, built databases are not distributed with Kotoba, and every database records this attribution in its `meta` table.
+
+The EDRDG licence requires that software using its files provides a procedure to update the data regularly. Kotoba provides it through `kotoba build --refresh` and warns when the downloaded data is older than 30 days.
+
+Kotoba is not affiliated with or endorsed by the EDRDG or by any publisher of the data it uses.
