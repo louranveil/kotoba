@@ -9,7 +9,7 @@ Kotoba downloads the dictionary files on your machine, builds a local SQLite dat
 ## Why
 
 - **Offline and reproducible.** The database is built from files published by EDRDG, and it records the SHA-256 of the file it came from.
-- **Multilingual glosses.** The full JMdict carries English glosses and also Spanish, German, French, Russian, Hungarian, Dutch, Swedish, and Slovenian ones for part of the entries (about 68,000 Spanish glosses in the November 2026 file).
+- **Multilingual glosses.** The full JMdict carries English glosses and also Spanish, German, French, Russian, Hungarian, Dutch, Swedish, and Slovenian ones for part of the entries (about 68,000 Spanish glosses in the November 2026 file). EDRDG matches the non-English glosses to the Japanese headwords automatically, without aligning senses, so they are less reliable than the English ones: check them before relying on them.
 - **Small core.** Python 3.11 or later and the standard library only; there are no runtime dependencies.
 - **Generic.** Nothing in Kotoba is tied to a project; it was written to help translate Japanese games, but it is a general dictionary tool.
 
