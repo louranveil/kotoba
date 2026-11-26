@@ -52,7 +52,7 @@ class BuildFromLocalFileTest(TemporaryDirectoryTestCase):
         result, messages = self.build()
         self.assertFalse(result.rebuilt)
         self.assertIsNone(result.stats)
-        self.assertIn("The database is already up to date", messages)
+        self.assertIn("La base de datos ya está al día", messages)
 
     def test_force_rebuilds_even_when_up_to_date(self):
         self.build()
@@ -87,8 +87,8 @@ class BuildFromLocalFileTest(TemporaryDirectoryTestCase):
 
     def test_log_messages_report_the_steps(self):
         _, messages = self.build()
-        self.assertTrue(any("Using local file" in message for message in messages))
-        self.assertTrue(any(message.startswith("Built ") for message in messages))
+        self.assertTrue(any("Usando el fichero local" in message for message in messages))
+        self.assertTrue(any(message.startswith("Construida ") for message in messages))
 
     def test_progress_callback_is_forwarded(self):
         seen = []
@@ -119,7 +119,7 @@ class BuildWithDownloadTest(TemporaryDirectoryTestCase):
         fetch.assert_called_once_with(JMDICT_URL, paths.downloads_dir(self.data_dir), refresh=False)
         self.assertTrue(result.downloaded)
         self.assertTrue(result.rebuilt)
-        self.assertTrue(any(message.startswith("Downloaded") for message in messages))
+        self.assertTrue(any(message.startswith("Descargado") for message in messages))
 
     def test_cached_file_is_reported_with_a_hint_about_refresh(self):
         _, messages, _ = self.build(self.fetch_result(changed=False))
@@ -131,7 +131,7 @@ class BuildWithDownloadTest(TemporaryDirectoryTestCase):
         fetch.assert_called_once_with(JMDICT_URL, paths.downloads_dir(self.data_dir), refresh=True)
         self.assertFalse(result.downloaded)
         self.assertFalse(result.rebuilt)
-        self.assertIn("JMdict has not changed on the server", messages)
+        self.assertIn("JMdict no ha cambiado en el servidor", messages)
 
     def test_download_errors_propagate_and_no_database_is_written(self):
         with mock.patch(

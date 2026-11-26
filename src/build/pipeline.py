@@ -97,27 +97,27 @@ def build_dictionary(
         source = Path(jmdict_file)
         manifest = local_manifest(source)
         downloaded = False
-        log(f"Using local file {source}")
+        log(f"Usando el fichero local {source}")
     else:
         result = download.fetch(JMDICT_URL, paths.downloads_dir(data_dir), refresh=refresh)
         source, manifest, downloaded = result.path, result.manifest, result.changed
         if downloaded:
-            log(f"Downloaded {JMDICT_URL} ({manifest.size / 1e6:.1f} MB)")
+            log(f"Descargado {JMDICT_URL} ({manifest.size / 1e6:.1f} MB)")
         elif refresh:
-            log("JMdict has not changed on the server")
+            log("JMdict no ha cambiado en el servidor")
         else:
-            log(f"Using the downloaded file {source.name} (use --refresh to check for updates)")
+            log(f"Usando el fichero descargado {source.name} (usa --refresh para buscar una versión nueva)")
 
     if not force and is_current(database_path, manifest, languages):
-        log("The database is already up to date")
+        log("La base de datos ya está al día")
         return BuildResult(database_path, rebuilt=False, downloaded=downloaded, stats=None, manifest=manifest)
 
-    log("Building the database...")
+    log("Construyendo la base de datos...")
     stats = database.build_database(
         database_path, source, manifest=manifest, languages=languages, progress=progress
     )
     log(
-        f"Built {database_path}: {stats.entries} entries, {stats.senses} senses, "
-        f"{stats.glosses} glosses in {stats.seconds:.0f} s"
+        f"Construida {database_path}: {stats.entries} entradas, {stats.senses} sentidos, "
+        f"{stats.glosses} glosas en {stats.seconds:.0f} s"
     )
     return BuildResult(database_path, rebuilt=True, downloaded=downloaded, stats=stats, manifest=manifest)
