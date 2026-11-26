@@ -9,36 +9,24 @@ El fichero completo pesa unos 120 MB descomprimido, así que las entradas se pro
 construye el árbol entero en memoria.
 """
 
-import gzip
 import re
-import xml.etree.ElementTree as ET
-import xml.parsers.expat as expat
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import BinaryIO
 
-XML_LANG = "{http://www.w3.org/XML/1998/namespace}lang"
+from kotoba.build import xmlsource
+from kotoba.build.xmlsource import XML_LANG, Header, SourceFormatError
+
 DEFAULT_LANGUAGE = "eng"
 
 # Códigos de prioridad que EDRDG marca con "(P)" en EDICT: se consideran palabras comunes.
 COMMON_PRIORITIES = frozenset({"news1", "ichi1", "spec1", "spec2", "gai1"})
 
-_HEADER_LIMIT = 8 * 1024 * 1024
-_ROOT_TAG = b"<JMdict>"
 _CREATED_PATTERN = re.compile(r"<!--\s*JMdict created:\s*(\d{4}-\d{2}-\d{2})\s*-->")
 
 
-class JMdictFormatError(Exception):
+class JMdictFormatError(SourceFormatError):
     """El fichero no tiene la estructura esperada de JMdict."""
-
-
-@dataclass(frozen=True)
-class Header:
-    """Datos del encabezado: fecha de generación y tabla de etiquetas (código -> descripción)."""
-
-    created: str | None
-    tags: dict[str, str]
 
 
 @dataclass(frozen=True)
@@ -115,48 +103,13 @@ class Entry:
         )
 
 
-def _open(path: Path) -> BinaryIO:
-    with open(path, "rb") as probe:
-        is_gzip = probe.read(2) == b"\x1f\x8b"
-    return gzip.open(path, "rb") if is_gzip else open(path, "rb")
-
-
 def read_header(path: Path) -> Header:
     """Lee la fecha de generación y las declaraciones de entidad del DTD interno."""
-    prefix = bytearray()
-    with _open(path) as handle:
-        while _ROOT_TAG not in prefix:
-            chunk = handle.read(64 * 1024)
-            if not chunk:
-                raise JMdictFormatError(f"{path}: no se encontró el elemento raíz <JMdict>")
-            prefix += chunk
-            if len(prefix) > _HEADER_LIMIT:
-                raise JMdictFormatError(f"{path}: cabecera de más de {_HEADER_LIMIT} bytes")
-    head = bytes(prefix).split(_ROOT_TAG, 1)[0]
-
-    tags: dict[str, str] = {}
-
-    def entity_declaration(name, is_parameter, value, base, system_id, public_id, notation):
-        if not is_parameter and value is not None:
-            tags[name] = value
-
-    parser = expat.ParserCreate()
-    parser.EntityDeclHandler = entity_declaration
-    try:
-        parser.Parse(head + _ROOT_TAG + b"</JMdict>", True)
-    except expat.ExpatError as error:
-        raise JMdictFormatError(f"{path}: DTD no válida ({error})") from error
-
-    match = _CREATED_PATTERN.search(head.decode("utf-8", errors="replace"))
-    return Header(created=match.group(1) if match else None, tags=tags)
+    return xmlsource.read_header(path, "JMdict", _CREATED_PATTERN, JMdictFormatError)
 
 
-def _texts(element: ET.Element, tag: str) -> list[str]:
-    return [(child.text or "").strip() for child in element.findall(tag) if (child.text or "").strip()]
-
-
-def _codes(element: ET.Element, tag: str, codes: dict[str, str]) -> tuple[str, ...]:
-    return tuple(codes.get(text, text) for text in _texts(element, tag))
+_texts = xmlsource.texts
+_codes = xmlsource.codes
 
 
 def _sense_from_element(
@@ -245,19 +198,7 @@ def read_entries(
     `languages` limita las glosas a esos códigos ISO 639-2 (por ejemplo `{"eng", "spa"}`); los sentidos
     que se quedan sin glosas se omiten. Con None se conservan todos los idiomas.
     """
-    codes = {description: code for code, description in header.tags.items()}
+    code_by_description = {description: code for code, description in header.tags.items()}
     wanted = frozenset(languages) if languages is not None else None
-    root = None
-    with _open(path) as handle:
-        try:
-            for event, element in ET.iterparse(handle, events=("start", "end")):
-                if event == "start":
-                    if root is None:
-                        root = element
-                    continue
-                if element.tag == "entry":
-                    yield _entry_from_element(element, codes, wanted)
-                    element.clear()
-                    root.clear()
-        except ET.ParseError as error:
-            raise JMdictFormatError(f"{path}: XML no válido ({error})") from error
+    for element in xmlsource.iter_elements(path, "entry", JMdictFormatError):
+        yield _entry_from_element(element, code_by_description, wanted)
