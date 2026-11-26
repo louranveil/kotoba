@@ -84,7 +84,7 @@ def _write_manifest(path: Path, manifest: Manifest) -> None:
 def _filename_from_url(url: str) -> str:
     name = Path(urllib.parse.urlparse(url).path).name
     if not name:
-        raise DownloadError(f"cannot derive a file name from {url!r}")
+        raise DownloadError(f"no se puede obtener un nombre de fichero de {url!r}")
     return name
 
 
@@ -117,7 +117,7 @@ def fetch(
     """
     scheme = urllib.parse.urlparse(url).scheme
     if scheme != "https" and not (allow_insecure and scheme == "http"):
-        raise DownloadError(f"only https URLs are accepted, got {url!r}")
+        raise DownloadError(f"solo se aceptan URLs https, se recibió {url!r}")
 
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
@@ -157,9 +157,9 @@ def fetch(
             try:
                 sha256, size = _stream_to_file(response, temporary)
             except (http.client.HTTPException, OSError) as error:
-                raise DownloadError(f"{url}: transfer interrupted ({error})") from error
+                raise DownloadError(f"{url}: transferencia interrumpida ({error})") from error
             if expected is not None and int(expected) != size:
-                raise DownloadError(f"{url}: received {size} bytes, expected {expected}")
+                raise DownloadError(f"{url}: se recibieron {size} bytes y se esperaban {expected}")
             now = _now()
             manifest = Manifest(
                 url=url,

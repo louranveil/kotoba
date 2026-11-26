@@ -134,7 +134,7 @@ class FetchTest(unittest.TestCase):
 
     def test_truncated_transfer_raises_and_leaves_nothing_behind(self):
         self.state.truncate = True
-        with self.assertRaises(download.DownloadError):
+        with self.assertRaisesRegex(download.DownloadError, "se recibieron .* bytes y se esperaban"):
             self.fetch()
         self.assertEqual(list(self.directory.iterdir()), [])
 
@@ -149,7 +149,7 @@ class FetchTest(unittest.TestCase):
         )
 
     def test_plain_http_is_rejected_by_default(self):
-        with self.assertRaisesRegex(download.DownloadError, "https"):
+        with self.assertRaisesRegex(download.DownloadError, "solo se aceptan URLs https"):
             download.fetch(self.url, self.directory)
         self.assertEqual(self.state.requests, [])
 
