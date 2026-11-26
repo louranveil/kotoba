@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kotoba"
+dynamic = ["version"]
+description = "Offline Japanese dictionary and text-analysis library built on the open EDRDG data (JMdict, JMnedict, KANJIDIC2, RADKFILE)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+license = "MIT"
+license-files = ["LICENSE", "NOTICE"]
+keywords = ["japanese", "dictionary", "jmdict", "kanji", "nlp"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Natural Language :: Japanese",
+    "Programming Language :: Python :: 3",
+    "Topic :: Text Processing :: Linguistic",
+]
+
+[project.urls]
+Repository = "https://github.com/louranveil/kotoba"
+
+# The source files sit directly in src/ and are installed as the package kotoba.
+[tool.setuptools]
+packages = ["kotoba", "kotoba.build", "kotoba.core"]
+
+[tool.setuptools.package-dir]
+kotoba = "src"
+
+[tool.setuptools.dynamic]
+version = { attr = "kotoba.__version__" }
