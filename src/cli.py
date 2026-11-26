@@ -75,6 +75,10 @@ def format_word(word: Word) -> str:
             f"{form.text} ({' '.join(form.info)})" if form.info else form.text for form in word.kanji
         )
         lines.append(f"  forms: {forms}")
+    if word.pos and not any(sense.pos for sense in word.senses):
+        # JMdict anota la categoría gramatical solo en los sentidos ingleses: si el filtro de idiomas
+        # los oculta, se muestra la de la entrada para no perderla.
+        lines.append(f"  ({', '.join(word.pos)})")
     counters: dict[str, int] = {}
     for sense in word.senses:
         counters[sense.language] = counters.get(sense.language, 0) + 1

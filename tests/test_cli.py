@@ -1,4 +1,5 @@
 import contextlib
+import dataclasses
 import io
 import json
 import unittest
@@ -77,6 +78,17 @@ class FormatWordTest(unittest.TestCase):
             "  eng 1. (v1, vt) [uk, food] to eat; to live on -- also used for medicine"
             " (see 食う・1) (ant. 飲む・1)",
         )
+
+    def test_entry_pos_is_shown_when_no_visible_sense_has_one(self):
+        entry = word([sense("spa", ("palabra",))])
+        entry = dataclasses.replace(entry, pos=("n",))
+        self.assertEqual(
+            cli.format_word(entry).splitlines(), ["ことば", "  (n)", "  spa 1. palabra"]
+        )
+
+    def test_entry_pos_is_not_repeated_when_a_sense_shows_it(self):
+        entry = dataclasses.replace(word([sense(pos=("n",))]), pos=("n",))
+        self.assertEqual(cli.format_word(entry).count("(n)"), 1)
 
     def test_word_without_senses_says_so(self):
         text = cli.format_word(word([]))
