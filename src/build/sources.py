@@ -10,10 +10,10 @@ EDRDG_LICENCE_URL = "https://www.edrdg.org/edrdg/licence.html"
 # La licencia de EDRDG pide reconocer el uso y la procedencia de los ficheros. Esta frase se guarda en
 # la tabla `meta` de cada base construida y la muestran los adaptadores.
 ATTRIBUTION = (
-    "This database was built from the JMdict dictionary file, the property of the Electronic Dictionary "
-    "Research and Development Group (EDRDG), used in conformance with the Group's licence "
+    "Esta base de datos se ha construido con el fichero de diccionario JMdict, propiedad del Electronic "
+    "Dictionary Research and Development Group (EDRDG) y usado conforme a la licencia del Grupo "
     f"({EDRDG_LICENCE_URL}), Creative Commons Attribution-ShareAlike 4.0. "
-    f"Project page: {JMDICT_PROJECT_URL}. "
-    "Translations in languages other than English are covered by separate copyright held by their "
-    "compilers."
+    f"Página del proyecto: {JMDICT_PROJECT_URL}. "
+    "Las traducciones a idiomas distintos del inglés están cubiertas por un copyright independiente que "
+    "pertenece a sus compiladores."
 )

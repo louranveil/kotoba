@@ -171,6 +171,9 @@ class BuildDatabaseTest(TemporaryDirectoryTestCase):
         self.assertEqual(meta["entry_count"], "5")
         self.assertIn("Electronic Dictionary Research and Development Group", meta["attribution"])
         self.assertIn("Creative Commons Attribution-ShareAlike 4.0", meta["attribution"])
+        self.assertTrue(meta["attribution"].startswith("Esta base de datos se ha construido con"))
+        self.assertIn("https://www.edrdg.org/edrdg/licence.html", meta["attribution"])
+        self.assertIn("copyright independiente", meta["attribution"])
 
     def test_meta_without_a_manifest_has_no_source_hash(self):
         self.build()
