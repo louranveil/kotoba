@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "kotoba"
 dynamic = ["version"]
-description = "Offline Japanese dictionary and text-analysis library built on the open EDRDG data (JMdict, JMnedict, KANJIDIC2, RADKFILE)"
+description = "Diccionario de japonés sin conexión y biblioteca de análisis de texto sobre los datos abiertos de EDRDG (JMdict, JMnedict, KANJIDIC2, RADKFILE)"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []
@@ -26,7 +26,7 @@ Repository = "https://github.com/louranveil/kotoba"
 [project.scripts]
 kotoba = "kotoba.cli:main"
 
-# The source files sit directly in src/ and are installed as the package kotoba.
+# Los ficheros fuente están directamente en src/ y se instalan como el paquete kotoba.
 [tool.setuptools]
 packages = ["kotoba", "kotoba.build", "kotoba.core"]
 
