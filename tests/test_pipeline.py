@@ -1,0 +1,146 @@
+import hashlib
+import unittest
+from unittest import mock
+
+from kotoba import paths
+from kotoba.build import download, pipeline
+from kotoba.build.sources import JMDICT_URL
+from kotoba.core.dictionary import Dictionary
+from support import TemporaryDirectoryTestCase
+
+
+class LocalManifestTest(TemporaryDirectoryTestCase):
+    def test_describes_the_real_content_of_the_file(self):
+        path = self.directory / "file.bin"
+        path.write_bytes(b"hello kotoba")
+        manifest = pipeline.local_manifest(path)
+        self.assertEqual(manifest.sha256, hashlib.sha256(b"hello kotoba").hexdigest())
+        self.assertEqual(manifest.size, 12)
+        self.assertEqual(manifest.filename, "file.bin")
+        self.assertTrue(manifest.url.startswith("file:"))
+        self.assertIsNone(manifest.etag)
+
+
+class BuildFromLocalFileTest(TemporaryDirectoryTestCase):
+    def setUp(self):
+        super().setUp()
+        self.source = self.mini_jmdict_gz()
+        self.data_dir = self.directory / "data"
+
+    def build(self, **options):
+        messages = []
+        result = pipeline.build_dictionary(
+            self.data_dir, jmdict_file=self.source, log=messages.append, **options
+        )
+        return result, messages
+
+    def test_builds_the_database_inside_the_data_directory(self):
+        result, _ = self.build()
+        self.assertTrue(result.rebuilt)
+        self.assertFalse(result.downloaded)
+        self.assertEqual(result.database, paths.database_path(self.data_dir))
+        with Dictionary(result.database) as dictionary:
+            self.assertEqual([word.id for word in dictionary.lookup("言葉")], [1000001])
+
+    def test_records_the_hash_of_the_local_file(self):
+        result, _ = self.build()
+        with Dictionary(result.database) as dictionary:
+            self.assertEqual(dictionary.meta["jmdict_sha256"], result.manifest.sha256)
+
+    def test_second_build_with_the_same_file_is_skipped(self):
+        self.build()
+        result, messages = self.build()
+        self.assertFalse(result.rebuilt)
+        self.assertIsNone(result.stats)
+        self.assertIn("The database is already up to date", messages)
+
+    def test_force_rebuilds_even_when_up_to_date(self):
+        self.build()
+        result, _ = self.build(force=True)
+        self.assertTrue(result.rebuilt)
+
+    def test_a_different_language_selection_triggers_a_rebuild(self):
+        self.build()
+        result, _ = self.build(languages=["spa"])
+        self.assertTrue(result.rebuilt)
+        again, _ = self.build(languages=["spa"])
+        self.assertFalse(again.rebuilt)
+
+    def test_a_changed_source_file_triggers_a_rebuild(self):
+        self.build()
+        other = self.directory / "other.xml"
+        other.write_text(
+            "<?xml version='1.0'?><!DOCTYPE JMdict []><JMdict></JMdict>", encoding="utf-8"
+        )
+        self.source = other
+        result, _ = self.build()
+        self.assertTrue(result.rebuilt)
+        with Dictionary(result.database) as dictionary:
+            self.assertEqual(dictionary.meta["entry_count"], "0")
+
+    def test_a_corrupt_database_is_rebuilt(self):
+        database_file = paths.database_path(self.data_dir)
+        database_file.parent.mkdir(parents=True)
+        database_file.write_text("garbage" * 50, encoding="utf-8")
+        result, _ = self.build()
+        self.assertTrue(result.rebuilt)
+
+    def test_log_messages_report_the_steps(self):
+        _, messages = self.build()
+        self.assertTrue(any("Using local file" in message for message in messages))
+        self.assertTrue(any(message.startswith("Built ") for message in messages))
+
+    def test_progress_callback_is_forwarded(self):
+        seen = []
+        pipeline.build_dictionary(
+            self.data_dir, jmdict_file=self.source, progress=seen.append
+        )
+        self.assertEqual(seen[-1], 5)
+
+
+class BuildWithDownloadTest(TemporaryDirectoryTestCase):
+    def setUp(self):
+        super().setUp()
+        self.source = self.mini_jmdict_gz()
+        self.manifest = pipeline.local_manifest(self.source)
+        self.data_dir = self.directory / "data"
+
+    def fetch_result(self, changed):
+        return download.Download(path=self.source, manifest=self.manifest, changed=changed)
+
+    def build(self, fetched, **options):
+        messages = []
+        with mock.patch("kotoba.build.download.fetch", return_value=fetched) as fetch:
+            result = pipeline.build_dictionary(self.data_dir, log=messages.append, **options)
+        return result, messages, fetch
+
+    def test_downloads_the_official_url_into_the_downloads_directory(self):
+        result, messages, fetch = self.build(self.fetch_result(changed=True))
+        fetch.assert_called_once_with(JMDICT_URL, paths.downloads_dir(self.data_dir), refresh=False)
+        self.assertTrue(result.downloaded)
+        self.assertTrue(result.rebuilt)
+        self.assertTrue(any(message.startswith("Downloaded") for message in messages))
+
+    def test_cached_file_is_reported_with_a_hint_about_refresh(self):
+        _, messages, _ = self.build(self.fetch_result(changed=False))
+        self.assertTrue(any("--refresh" in message for message in messages))
+
+    def test_refresh_is_forwarded_and_an_unchanged_server_file_is_reported(self):
+        self.build(self.fetch_result(changed=True))
+        result, messages, fetch = self.build(self.fetch_result(changed=False), refresh=True)
+        fetch.assert_called_once_with(JMDICT_URL, paths.downloads_dir(self.data_dir), refresh=True)
+        self.assertFalse(result.downloaded)
+        self.assertFalse(result.rebuilt)
+        self.assertIn("JMdict has not changed on the server", messages)
+
+    def test_download_errors_propagate_and_no_database_is_written(self):
+        with mock.patch(
+            "kotoba.build.download.fetch", side_effect=download.DownloadError("offline")
+        ):
+            with self.assertRaises(download.DownloadError):
+                pipeline.build_dictionary(self.data_dir)
+        self.assertFalse(paths.database_path(self.data_dir).exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
