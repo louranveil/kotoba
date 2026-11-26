@@ -23,6 +23,9 @@ classifiers = [
 [project.urls]
 Repository = "https://github.com/louranveil/kotoba"
 
+[project.scripts]
+kotoba = "kotoba.cli:main"
+
 # The source files sit directly in src/ and are installed as the package kotoba.
 [tool.setuptools]
 packages = ["kotoba", "kotoba.build", "kotoba.core"]
