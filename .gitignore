@@ -11,8 +11,9 @@ __pycache__/
 *.so
 
 # Distribution / packaging
+# Anchored to the root so that the source package src/build/ is not ignored.
 .Python
-build/
+/build/
 develop-eggs/
 dist/
 downloads/
@@ -174,3 +175,9 @@ poetry.toml
 pyrightconfig.json
 
 # End of https://www.toptal.com/developers/gitignore/api/python
+
+### Kotoba ###
+# Downloaded source files and the generated dictionary database are never committed.
+/data/
+*.sqlite
+*.sqlite3
