@@ -1,18 +1,14 @@
 """Construcción de una base de datos SQLite a partir de un fichero de EDRDG (JMdict o JMnedict)."""
 
 import json
-import os
-import sqlite3
 import time
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
-from datetime import datetime, timezone
 from pathlib import Path
 
-from kotoba import __version__
 from kotoba.build import jmdict, jmnedict
 from kotoba.build.download import Manifest
 from kotoba.build.sources import JMDICT, JMNEDICT, Source
+from kotoba.build.sqlitebuild import BuildStats, create_database, source_meta, write_meta
 from kotoba.core import schema
 from kotoba.core.kana import normalize_reading
 
@@ -20,16 +16,6 @@ _PROGRESS_EVERY = 10_000
 
 # Cada fuente aporta un lector que produce los mismos objetos `Entry`.
 _READERS = {JMDICT.key: jmdict, JMNEDICT.key: jmnedict}
-
-
-@dataclass(frozen=True)
-class BuildStats:
-    entries: int
-    kanji_forms: int
-    readings: int
-    senses: int
-    glosses: int
-    seconds: float
 
 
 def _join(codes: Iterable[str]) -> str:
@@ -66,19 +52,11 @@ def build_database(
     aporta la procedencia del fichero, y `languages` limita las glosas a esos códigos ISO 639-2.
     """
     started = time.perf_counter()
-    database_path = Path(database_path)
-    database_path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = database_path.with_name(database_path.name + ".part")
-    temporary.unlink(missing_ok=True)
     wanted = sorted(set(languages)) if languages is not None else None
 
     reader = _READERS[source.key]
     header = reader.read_header(source_path)
-    connection = sqlite3.connect(temporary)
-    try:
-        connection.execute("PRAGMA journal_mode = OFF")
-        connection.execute("PRAGMA synchronous = OFF")
-        connection.execute("PRAGMA temp_store = MEMORY")
+    with create_database(database_path) as connection:
         connection.executescript(schema.SCHEMA)
         connection.executemany(
             "INSERT INTO tag (code, description) VALUES (?, ?)", sorted(header.tags.items())
@@ -163,39 +141,19 @@ def build_database(
                     progress(counts["entries"])
 
             connection.execute("INSERT INTO gloss_fts(gloss_fts) VALUES ('rebuild')")
-            meta = {
-                "schema_version": str(schema.SCHEMA_VERSION),
-                "kotoba_version": __version__,
-                "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                "languages": ",".join(wanted) if wanted is not None else "all",
-                "entry_count": str(counts["entries"]),
-                "attribution": source.attribution,
-            }
-            if source.key != JMDICT.key:
-                # Las bases de palabras anteriores no tienen esta clave y se leen como `jmdict`.
-                meta["source"] = source.key
-            if header.created is not None:
-                meta[f"{source.key}_created"] = header.created
-            if manifest is not None:
-                meta.update(
-                    {
-                        f"{source.key}_url": manifest.url,
-                        f"{source.key}_sha256": manifest.sha256,
-                        f"{source.key}_size": str(manifest.size),
-                        f"{source.key}_downloaded_at": manifest.downloaded_at,
-                    }
-                )
-                if manifest.last_modified is not None:
-                    meta[f"{source.key}_last_modified"] = manifest.last_modified
-            connection.executemany("INSERT INTO meta (key, value) VALUES (?, ?)", sorted(meta.items()))
+            write_meta(
+                connection,
+                source_meta(
+                    source,
+                    schema_version=schema.SCHEMA_VERSION,
+                    languages=wanted,
+                    entry_count=counts["entries"],
+                    created=header.created,
+                    manifest=manifest,
+                ),
+            )
         if progress is not None:
             progress(counts["entries"])
-        connection.close()
-        os.replace(temporary, database_path)
-    except BaseException:
-        connection.close()
-        temporary.unlink(missing_ok=True)
-        raise
 
     return BuildStats(
         entries=counts["entries"],
