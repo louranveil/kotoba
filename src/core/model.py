@@ -60,3 +60,44 @@ class Word:
         if self.kanji:
             return self.kanji[0].text
         return self.readings[0].text if self.readings else ""
+
+
+@dataclass(frozen=True)
+class KanjiReading:
+    type: str
+    """`ja_on`, `ja_kun`, `pinyin`, `korean_r`, `korean_h` o `vietnam`."""
+    text: str
+    """Tal como la escribe KANJIDIC2: en las lecturas kun, `.` separa el okurigana y `-` marca afijos."""
+
+
+@dataclass(frozen=True)
+class KanjiMeaning:
+    language: str
+    text: str
+
+
+@dataclass(frozen=True)
+class KanjiCharacter:
+    """La ficha de un kanji: trazos, radical, nivel, lecturas y significados."""
+
+    literal: str
+    ucs: str
+    radical: int
+    grade: int | None
+    stroke_count: int
+    stroke_miscounts: tuple[int, ...]
+    frequency: int | None
+    jlpt: int | None
+    radical_names: tuple[str, ...]
+    other_radicals: tuple[dict, ...]
+    codepoints: tuple[dict, ...]
+    variants: tuple[dict, ...]
+    dictionary_refs: tuple[dict, ...]
+    query_codes: tuple[dict, ...]
+    readings: tuple[KanjiReading, ...]
+    nanori: tuple[str, ...]
+    meanings: tuple[KanjiMeaning, ...]
+
+    def readings_of(self, *types: str) -> tuple[str, ...]:
+        """Lecturas de esos tipos (`ja_on`, `ja_kun`...) en el orden de KANJIDIC2."""
+        return tuple(reading.text for reading in self.readings if reading.type in types)
