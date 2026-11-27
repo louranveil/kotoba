@@ -13,8 +13,18 @@ Este software usa el fichero de diccionario JMdict. El fichero es propiedad del 
 
 Los equivalentes de traducción en idiomas distintos del inglés (por ejemplo, las glosas en español) están cubiertos por un copyright independiente que pertenece a los compiladores de ese material, según establece la declaración de licencia de EDRDG. Las fuentes de cada idioma figuran en la documentación de WWWJDIC: https://www.edrdg.org/wwwjdic/wwwjdicinf.html
 
-Una base de datos construida por Kotoba contiene material de JMdict, por lo que es una obra derivada bajo la misma licencia Creative Commons Attribution-ShareAlike 4.0. Por ese motivo las bases de datos construidas no se distribuyen con Kotoba, y cada una registra esta atribución en su tabla `meta`.
+JMnedict
+--------
+Este software usa el fichero de nombres propios JMnedict (Japanese Multilingual Named Entity Dictionary). El fichero es propiedad del Electronic Dictionary Research and Development Group (EDRDG) y se usa conforme a la licencia del Grupo.
 
-La licencia de EDRDG exige que el software que usa sus ficheros ofrezca un procedimiento para actualizar los datos con regularidad. Kotoba lo ofrece mediante `kotoba build --refresh` y avisa cuando los datos descargados tienen más de 30 días.
+- Documentación del proyecto: https://www.edrdg.org/enamdict/enamdict_doc.html
+- Declaración de licencia: https://www.edrdg.org/edrdg/licence.html
+- Licencia: Creative Commons Attribution-ShareAlike 4.0 International, https://creativecommons.org/licenses/by-sa/4.0/
+
+Obras derivadas y actualización
+-------------------------------
+Una base de datos construida por Kotoba contiene material de JMdict o de JMnedict, por lo que es una obra derivada bajo la misma licencia Creative Commons Attribution-ShareAlike 4.0. Por ese motivo las bases de datos construidas no se distribuyen con Kotoba, y cada una registra la atribución de su fuente en su tabla `meta`.
+
+La licencia de EDRDG exige que el software que usa sus ficheros ofrezca un procedimiento para actualizar los datos con regularidad. Kotoba lo ofrece mediante `kotoba build --refresh`, que cubre todos los ficheros, y avisa cuando los datos descargados tienen más de 30 días.
 
 Kotoba no está afiliado a EDRDG ni a ningún editor de los datos que usa, ni cuenta con su respaldo.
