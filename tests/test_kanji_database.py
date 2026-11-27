@@ -126,10 +126,18 @@ class KanjiDatabaseTest(TemporaryDirectoryTestCase):
         self.assertNotIn("jmdict_created", meta)
 
     def test_the_attribution_names_the_third_party_material(self):
-        for name in ("Jack Halpern", "Urs App", "Charles Muller", "Joseph De Roo", "SKIP"):
+        for name in (
+            "Jack Halpern", "Urs App", "Charles Muller", "Joseph De Roo", "SKIP", "Francisco Gutierrez",
+            "Gabriel Sanroman", "Alain Thierion",
+        ):
             self.assertIn(name, KANJIDIC2.attribution)
         self.assertIn("KANJIDIC2", KANJIDIC2.attribution)
         self.assertTrue(KANJIDIC2.attribution.startswith("Esta base de datos se ha construido con"))
+
+    def test_the_attribution_warns_that_the_skip_codes_are_for_non_commercial_use(self):
+        self.assertIn("Attribution-NonCommercial-ShareAlike 4.0", KANJIDIC2.attribution)
+        self.assertIn("solo para uso no comercial", KANJIDIC2.attribution)
+        self.assertTrue(KANJIDIC2.project_url.endswith("KANJIDIC_Project.html"))
 
     def test_provenance_of_the_file_uses_the_source_prefix(self):
         path = self.directory / "with-manifest.sqlite"

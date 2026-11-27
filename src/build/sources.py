@@ -10,7 +10,7 @@ KANJIDIC2_URL = "https://www.edrdg.org/kanjidic/kanjidic2.xml.gz"
 
 JMDICT_PROJECT_URL = "https://www.edrdg.org/wiki/JMdict-EDICT_Dictionary_Project.html"
 JMNEDICT_PROJECT_URL = "https://www.edrdg.org/enamdict/enamdict_doc.html"
-KANJIDIC2_PROJECT_URL = "https://www.edrdg.org/wiki/index.php/KANJIDIC_Project"
+KANJIDIC2_PROJECT_URL = "https://www.edrdg.org/wiki/KANJIDIC_Project.html"
 EDRDG_LICENCE_URL = "https://www.edrdg.org/edrdg/licence.html"
 
 
@@ -100,10 +100,13 @@ KANJIDIC2 = Source(
         KANJIDIC2_PROJECT_URL,
         other_languages=False,
         third_parties=(
-            "los códigos SKIP (Jack Halpern), la información pinyin (Christian Wittern y Koichi "
-            "Yasuoka), los códigos de cuatro esquinas y la información de Morohashi (Urs App), los "
-            "descriptores de Mark Spahn y Wolfgang Hadamitzky, las lecturas coreanas (Charles Muller) "
-            "y los códigos De Roo (Joseph De Roo)"
+            "los códigos SKIP (Jack Halpern, con licencia Creative Commons Attribution-NonCommercial-"
+            "ShareAlike 4.0: solo para uso no comercial), la información pinyin (Christian Wittern y "
+            "Koichi Yasuoka), los códigos de cuatro esquinas y la información de Morohashi (Urs App), "
+            "los descriptores de Mark Spahn y Wolfgang Hadamitzky, las lecturas coreanas (Charles "
+            "Muller), los códigos De Roo (Joseph De Roo), los significados en español (compilados por "
+            "Francisco Gutierrez y aportados por Gabriel Sanroman) y los significados en francés "
+            "(Alain Thierion)"
         ),
     ),
 )
