@@ -12,9 +12,7 @@ entrada, de modo que el orden es estable entre ejecuciones.
 
 import json
 import re
-import sqlite3
 from collections.abc import Iterable
-from datetime import date
 from pathlib import Path
 
 from kotoba.core import schema
@@ -26,63 +24,22 @@ from kotoba.core.model import (
     SenseView,
     Word,
 )
+from kotoba.core.sourcedb import SourceDatabase
 
 _WORD_PATTERN = re.compile(r"\w+", re.UNICODE)
 _MAX_CODE_POINT = "\U0010ffff"
-
-# La licencia de EDRDG exige actualizar los datos con regularidad; un servidor debe hacerlo al menos
-# una vez al mes. Pasado este plazo, los adaptadores avisan de que conviene ejecutar `kotoba build --refresh`.
-STALE_AFTER_DAYS = 30
-
-
-class DatabaseError(Exception):
-    """La base de datos no existe, no es de Kotoba o tiene un esquema incompatible."""
 
 
 def _split(value: str) -> tuple[str, ...]:
     return tuple(value.split()) if value else ()
 
 
-class Dictionary:
+class Dictionary(SourceDatabase):
     """Acceso de solo lectura a una base construida con `kotoba build`."""
 
     def __init__(self, path: Path):
-        path = Path(path)
-        if not path.is_file():
-            raise DatabaseError(f"no se encuentra la base de datos: {path} (ejecuta antes `kotoba build`)")
-        self._connection = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
-        try:
-            self._meta = dict(self._connection.execute("SELECT key, value FROM meta"))
-        except sqlite3.DatabaseError as error:
-            self._connection.close()
-            raise DatabaseError(f"{path} no es una base de datos de Kotoba ({error})") from error
-        version = self._meta.get("schema_version")
-        if version != str(schema.SCHEMA_VERSION):
-            self._connection.close()
-            raise DatabaseError(
-                f"{path} tiene la versión de esquema {version} y este Kotoba espera la {schema.SCHEMA_VERSION};"
-                " reconstrúyela con `kotoba build`"
-            )
+        super().__init__(path, schema.SCHEMA_VERSION)
         self._tags: dict[str, str] | None = None
-
-    def close(self) -> None:
-        self._connection.close()
-
-    def __enter__(self) -> "Dictionary":
-        return self
-
-    def __exit__(self, *exc_info) -> None:
-        self.close()
-
-    @property
-    def meta(self) -> dict[str, str]:
-        """Procedencia de los datos: fechas, hash del fichero fuente, idiomas y atribución."""
-        return dict(self._meta)
-
-    @property
-    def source_key(self) -> str:
-        """Fuente de la base: `jmdict` (palabras) o `jmnedict` (nombres propios)."""
-        return self._meta.get("source", "jmdict")
 
     @property
     def tags(self) -> dict[str, str]:
@@ -90,23 +47,6 @@ class Dictionary:
         if self._tags is None:
             self._tags = dict(self._connection.execute("SELECT code, description FROM tag"))
         return dict(self._tags)
-
-    def source_age_days(self, today: date | None = None) -> int | None:
-        """Días desde la fecha de generación del fichero fuente, o None si la base no la registra."""
-        created = self._meta.get(f"{self.source_key}_created")
-        if not created:
-            return None
-        try:
-            created_date = date.fromisoformat(created)
-        except ValueError:
-            return None
-        # EDRDG fecha sus ficheros en UTC: en zonas horarias por detrás de UTC la fecha puede ser de "mañana".
-        return max(0, ((today or date.today()) - created_date).days)
-
-    def is_stale(self, today: date | None = None) -> bool:
-        """Indica si los datos tienen más de `STALE_AFTER_DAYS` días."""
-        age = self.source_age_days(today)
-        return age is not None and age > STALE_AFTER_DAYS
 
     def get(self, entry_id: int, languages: Iterable[str] | None = None) -> Word | None:
         """Devuelve la entrada con ese número de JMdict, o None si no existe."""

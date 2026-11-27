@@ -17,8 +17,9 @@ from kotoba import __version__, paths
 from kotoba.build import download, pipeline
 from kotoba.build.sources import JMDICT, JMNEDICT, SOURCES, Source
 from kotoba.build.xmlsource import SourceFormatError
-from kotoba.core.dictionary import STALE_AFTER_DAYS, DatabaseError, Dictionary
+from kotoba.core.dictionary import Dictionary
 from kotoba.core.model import SenseView, Word
+from kotoba.core.sourcedb import STALE_AFTER_DAYS, DatabaseError
 
 EXIT_OK = 0
 EXIT_NO_RESULTS = 1

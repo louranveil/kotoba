@@ -4,7 +4,8 @@ from datetime import date
 
 from kotoba.build import database
 from kotoba.core import schema
-from kotoba.core.dictionary import DatabaseError, Dictionary
+from kotoba.core.dictionary import Dictionary
+from kotoba.core.sourcedb import DatabaseError
 from support import TemporaryDirectoryTestCase
 
 
