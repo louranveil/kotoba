@@ -100,7 +100,8 @@ class Dictionary:
             created_date = date.fromisoformat(created)
         except ValueError:
             return None
-        return ((today or date.today()) - created_date).days
+        # EDRDG fecha sus ficheros en UTC: en zonas horarias por detrás de UTC la fecha puede ser de "mañana".
+        return max(0, ((today or date.today()) - created_date).days)
 
     def is_stale(self, today: date | None = None) -> bool:
         """Indica si los datos tienen más de `STALE_AFTER_DAYS` días."""

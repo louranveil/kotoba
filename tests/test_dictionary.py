@@ -308,6 +308,11 @@ class FreshnessTest(DictionaryTestCase):
         self.assertEqual(self.dictionary.source_age_days(date(2026, 11, 26)), 0)
         self.assertEqual(self.dictionary.source_age_days(date(2026, 12, 6)), 10)
 
+    def test_a_file_dated_tomorrow_has_age_zero_not_negative(self):
+        # EDRDG fecha en UTC: en América el fichero de "hoy" puede llevar la fecha de mañana.
+        self.assertEqual(self.dictionary.source_age_days(date(2026, 11, 25)), 0)
+        self.assertFalse(self.dictionary.is_stale(date(2026, 11, 25)))
+
     def test_data_is_stale_only_after_thirty_days(self):
         self.assertFalse(self.dictionary.is_stale(date(2026, 12, 26)))  # 30 días
         self.assertTrue(self.dictionary.is_stale(date(2026, 12, 27)))  # 31 días
