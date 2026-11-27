@@ -11,11 +11,11 @@ entrada, de modo que el orden es estable entre ejecuciones.
 """
 
 import json
-import re
 from collections.abc import Iterable
 from pathlib import Path
 
 from kotoba.core import schema
+from kotoba.core.ftsquery import match_variants
 from kotoba.core.kana import is_japanese, normalize_reading
 from kotoba.core.model import (
     GlossView,
@@ -26,7 +26,6 @@ from kotoba.core.model import (
 )
 from kotoba.core.sourcedb import SourceDatabase
 
-_WORD_PATTERN = re.compile(r"\w+", re.UNICODE)
 _MAX_CODE_POINT = "\U0010ffff"
 
 
@@ -103,16 +102,9 @@ class Dictionary(SourceDatabase):
         return [entry_id for (entry_id,) in rows]
 
     def _search_glosses(self, query: str, languages: list[str] | None, limit: int) -> list[int]:
-        tokens = _WORD_PATTERN.findall(query)
-        if not tokens:
-            return []
-        # De más a menos estricta: la frase exacta, todas las palabras en cualquier orden y, solo si
-        # nada coincide, la última palabra como prefijo ("explo" encuentra "explode").
-        phrase = '"' + " ".join(tokens) + '"'
-        conjunction = " AND ".join(f'"{token}"' for token in tokens)
-        prefix = " AND ".join([f'"{token}"' for token in tokens[:-1]] + [f'"{tokens[-1]}"*'])
         wanted = query.casefold()
-        for match in dict.fromkeys((phrase, conjunction, prefix)):
+        # De más a menos estricta; solo si nada coincide se prueba la siguiente.
+        for match in match_variants(query):
             ids = self._gloss_hits(match, wanted, languages, limit)
             if ids:
                 return ids
