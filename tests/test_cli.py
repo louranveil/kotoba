@@ -8,8 +8,17 @@ from unittest import mock
 
 from kotoba import __version__, cli
 from kotoba.build import download, pipeline
-from kotoba.build.sources import JMDICT_URL, JMNEDICT_URL
-from kotoba.core.model import GlossView, KanjiForm, ReadingForm, SenseView, Word
+from kotoba.build.sources import JMDICT_URL, JMNEDICT_URL, KANJIDIC2_URL
+from kotoba.core.model import (
+    GlossView,
+    KanjiCharacter,
+    KanjiForm,
+    KanjiMeaning,
+    KanjiReading,
+    ReadingForm,
+    SenseView,
+    Word,
+)
 from support import TemporaryDirectoryTestCase
 
 
@@ -302,20 +311,22 @@ class NamesCommandTest(TemporaryDirectoryTestCase):
         code, _, _ = self.build("--source", "names", "--jmnedict-file", str(self.names))
         self.assertEqual(code, cli.EXIT_OK)
 
-    def test_all_without_files_downloads_both_sources(self):
+    def test_all_without_files_downloads_every_source(self):
         fetched = []
+        files = {JMDICT_URL: self.words, JMNEDICT_URL: self.names, KANJIDIC2_URL: self.mini_kanjidic2_gz()}
 
         def fake_fetch(url, directory, *, refresh):
             fetched.append(url)
-            path = self.names if "JMnedict" in url else self.words
             return download.Download(
-                path=path, manifest=pipeline.local_manifest(path), changed=True
+                path=files[url], manifest=pipeline.local_manifest(files[url]), changed=True
             )
 
         with mock.patch("kotoba.build.pipeline.download.fetch", fake_fetch):
             code, _, _ = self.build()
         self.assertEqual(code, cli.EXIT_OK)
-        self.assertEqual(fetched, [JMDICT_URL, JMNEDICT_URL])
+        self.assertEqual(fetched, [JMDICT_URL, JMNEDICT_URL, KANJIDIC2_URL])
+        for name in ("kotoba", "names", "kanji"):
+            self.assertTrue((self.data_dir / f"{name}.sqlite").is_file(), name)
 
     def test_lookup_in_names_shows_the_name_types(self):
         self.build_both()
@@ -365,6 +376,146 @@ class NamesCommandTest(TemporaryDirectoryTestCase):
         self.assertIn("los datos de JMnedict tienen", err)
 
 
+def kanji_character(**changes):
+    values = dict(
+        literal="食", ucs="98df", radical=184, grade=2, stroke_count=9, stroke_miscounts=(), frequency=323,
+        jlpt=4, radical_names=(), other_radicals=(), codepoints=(), variants=(), dictionary_refs=(),
+        query_codes=(), readings=(KanjiReading("ja_on", "ショク"), KanjiReading("ja_on", "ジキ"),
+                                  KanjiReading("ja_kun", "く.う"), KanjiReading("pinyin", "shi2")),
+        nanori=(), meanings=(KanjiMeaning("eng", "eat"), KanjiMeaning("eng", "food"), KanjiMeaning("spa", "comer")),
+    )
+    values.update(changes)
+    return KanjiCharacter(**values)
+
+
+class FormatKanjiTest(unittest.TestCase):
+    def test_full_record(self):
+        self.assertEqual(
+            cli.format_kanji(kanji_character()),
+            "食\n"
+            "  trazos 9, radical 184, grado 2, JLPT 4, frecuencia 323, U+98DF\n"
+            "  on: ショク、ジキ\n"
+            "  kun: く.う\n"
+            "  eng: eat; food\n"
+            "  spa: comer",
+        )
+
+    def test_missing_numbers_and_readings_are_left_out(self):
+        text = cli.format_kanji(kanji_character(grade=None, jlpt=None, frequency=None, readings=()))
+        self.assertEqual(text.splitlines()[1], "  trazos 9, radical 184, U+98DF")
+        self.assertNotIn("on:", text)
+        self.assertNotIn("kun:", text)
+
+    def test_miscounted_strokes_radical_names_and_nanori(self):
+        text = cli.format_kanji(
+            kanji_character(stroke_count=3, stroke_miscounts=(4,), radical_names=("くさかんむり",), nanori=("や", "つぎ"))
+        )
+        self.assertEqual(
+            text.splitlines()[1], "  trazos 3 (a veces contados 4), radical 184 (くさかんむり), grado 2, JLPT 4, frecuencia 323, U+98DF"
+        )
+        self.assertIn("  nanori: や、つぎ", text)
+
+    def test_a_character_without_meanings_says_so(self):
+        self.assertIn("(sin significados en los idiomas seleccionados)", cli.format_kanji(kanji_character(meanings=())))
+
+
+class KanjiCommandTest(TemporaryDirectoryTestCase):
+    def setUp(self):
+        super().setUp()
+        self.data_dir = self.directory / "data"
+        self.source = self.mini_kanjidic2_gz()
+
+    def build(self, *extra):
+        return run("build", "--data-dir", str(self.data_dir), "--kanjidic2-file", str(self.source), *extra)
+
+    def lookup(self, query, *extra):
+        return run("lookup", "--data-dir", str(self.data_dir), "--source", "kanji", query, *extra)
+
+    def test_a_kanji_file_builds_only_the_kanji_database(self):
+        code, out, _ = self.build()
+        self.assertEqual(code, cli.EXIT_OK)
+        self.assertIn("Construyendo la base de datos de kanji...", out)
+        self.assertIn("4 kanji, 10 lecturas, 15 significados", out)
+        self.assertTrue((self.data_dir / "kanji.sqlite").is_file())
+        self.assertFalse((self.data_dir / "kotoba.sqlite").exists())
+
+    def test_languages_filter_the_meanings(self):
+        self.build("--languages", "spa")
+        _, out, _ = self.lookup("食")
+        self.assertIn("  spa: comer; comida", out)
+        self.assertNotIn("eng:", out)
+
+    def test_source_kanji_with_another_file_is_a_usage_error(self):
+        code, _, err = run(
+            "build", "--data-dir", str(self.data_dir), "--source", "kanji", "--jmdict-file", str(self.mini_jmdict_gz())
+        )
+        self.assertEqual(code, cli.EXIT_ERROR)
+        self.assertIn("el fichero de JMdict no se usa con --source kanji", err)
+
+    def test_lookup_by_character(self):
+        self.build()
+        code, out, _ = self.lookup("食")
+        self.assertEqual(code, cli.EXIT_OK)
+        lines = out.splitlines()
+        self.assertEqual(lines[0], "食")
+        self.assertEqual(lines[1], "  trazos 9, radical 184, grado 2, JLPT 4, frecuencia 323, U+98DF")
+        self.assertIn("  on: ショク、ジキ", lines)
+        self.assertIn("  kun: く.う、た.べる、-ぐ.い", lines)
+        self.assertIn("  eng: eat; food", lines)
+
+    def test_lookup_by_reading_and_by_meaning(self):
+        self.build()
+        self.assertEqual(self.lookup("たべる")[1].splitlines()[0], "食")
+        self.assertEqual(self.lookup("hechicera")[1].splitlines()[0], "魔")
+
+    def test_several_results_are_separated_by_a_blank_line(self):
+        self.build()
+        _, out, _ = self.lookup("魔食")
+        self.assertEqual([line for line in out.splitlines() if line and not line.startswith(" ")], ["魔", "食"])
+        self.assertIn("\n\n食", out)
+
+    def test_json_output_has_the_whole_record(self):
+        self.build()
+        code, out, _ = self.lookup("亜", "--json")
+        self.assertEqual(code, cli.EXIT_OK)
+        (item,) = json.loads(out)
+        self.assertEqual(item["literal"], "亜")
+        self.assertEqual(item["radical"], 7)
+        self.assertIn({"type": "pinyin", "text": "ya4"}, item["readings"])
+        self.assertEqual(item["query_codes"][0]["value"], "4-7-1")
+
+    def test_no_results_exit_with_code_one(self):
+        self.build()
+        code, out, err = self.lookup("猫")
+        self.assertEqual((code, out), (cli.EXIT_NO_RESULTS, ""))
+        self.assertIn("sin resultados", err)
+
+    def test_missing_database_asks_for_a_build(self):
+        code, _, err = self.lookup("食")
+        self.assertEqual(code, cli.EXIT_ERROR)
+        self.assertIn("kanji.sqlite", err)
+        self.assertIn("kotoba build", err)
+
+    def test_info_describes_the_kanji_database(self):
+        self.build()
+        with mock.patch("kotoba.cli._today", return_value=date(2026, 11, 28)):
+            code, out, err = run("info", "--data-dir", str(self.data_dir))
+        self.assertEqual(code, cli.EXIT_OK)
+        self.assertIn("Contenido:      kanji (KANJIDIC2)", out)
+        self.assertIn("Entradas:       4", out)
+        self.assertIn("Fichero creado: 2026-11-27 (hace 1 días)", out)
+        self.assertIn("Versión datos:  2026-331", out)
+        self.assertIn("Idiomas:        all", out)
+        self.assertIn("Jack Halpern", out)
+        self.assertEqual(err, "")
+
+    def test_stale_kanji_data_warns_with_its_own_label(self):
+        self.build()
+        with mock.patch("kotoba.cli._today", return_value=date(2027, 3, 1)):
+            _, _, err = self.lookup("食")
+        self.assertIn("los datos de KANJIDIC2 tienen", err)
+
+
 class ArgumentsTest(unittest.TestCase):
     def test_no_command_is_a_usage_error(self):
         with contextlib.redirect_stderr(io.StringIO()):
@@ -386,6 +537,8 @@ class ArgumentsTest(unittest.TestCase):
             (["build"], "construye los nombres desde este fichero JMnedict"),
             (["lookup"], "número máximo de resultados"),
             (["lookup"], "names (nombres propios)"),
+            (["lookup"], "kanji (ficha de cada kanji"),
+            (["build"], "construye los kanji desde este fichero KANJIDIC2"),
             (["info"], "carpeta de los ficheros descargados"),
         ]:
             with self.subTest(command=command):

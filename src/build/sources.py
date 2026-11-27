@@ -109,4 +109,4 @@ KANJIDIC2 = Source(
 )
 
 # Las fuentes que `kotoba build` construye y `kotoba info` describe.
-SOURCES = {source.key: source for source in (JMDICT, JMNEDICT)}
+SOURCES = {source.key: source for source in (JMDICT, JMNEDICT, KANJIDIC2)}
