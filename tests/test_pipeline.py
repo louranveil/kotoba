@@ -1,11 +1,14 @@
 import hashlib
+import sqlite3
 import unittest
 from unittest import mock
 
 from kotoba import paths
 from kotoba.build import download, pipeline
-from kotoba.build.sources import JMDICT_URL, JMNEDICT, JMNEDICT_URL
+from kotoba.build.sources import JMDICT, JMDICT_URL, JMNEDICT, JMNEDICT_URL, KANJIDIC2, KANJIDIC2_URL
+from kotoba.build.sqlitebuild import BuildStats
 from kotoba.core.dictionary import Dictionary
+from kotoba.core.kanji_dictionary import KanjiDictionary
 from support import TemporaryDirectoryTestCase
 
 
@@ -191,6 +194,78 @@ class NamesSourceTest(TemporaryDirectoryTestCase):
             result = pipeline.build_dictionary(self.data_dir, source=JMNEDICT)
         fetch.assert_called_once_with(JMNEDICT_URL, paths.downloads_dir(self.data_dir), refresh=False)
         self.assertTrue(result.downloaded)
+
+
+class KanjiSourceTest(TemporaryDirectoryTestCase):
+    def setUp(self):
+        super().setUp()
+        self.data_dir = self.directory / "data"
+        self.source_file = self.mini_kanjidic2_gz()
+
+    def build(self, **options):
+        messages = []
+        result = pipeline.build_dictionary(
+            self.data_dir, source=KANJIDIC2, source_file=self.source_file, log=messages.append, **options
+        )
+        return result, messages
+
+    def test_builds_kanji_sqlite_and_describes_the_content_in_kanji_terms(self):
+        result, messages = self.build()
+        self.assertEqual(result.database, self.data_dir / "kanji.sqlite")
+        self.assertEqual(result.stats.entries, 4)
+        self.assertIn("Construyendo la base de datos de kanji...", messages)
+        self.assertTrue(any("4 kanji, 10 lecturas, 15 significados" in message for message in messages))
+        self.assertFalse(paths.database_path(self.data_dir).exists())
+
+    def test_records_the_hash_and_opens_with_the_kanji_dictionary(self):
+        result, _ = self.build()
+        with KanjiDictionary(result.database) as dictionary:
+            self.assertEqual(dictionary.meta["kanjidic2_sha256"], result.manifest.sha256)
+            self.assertEqual([item.literal for item in dictionary.lookup("食")], ["食"])
+
+    def test_second_build_with_the_same_file_is_skipped_and_force_rebuilds(self):
+        self.build()
+        result, messages = self.build()
+        self.assertFalse(result.rebuilt)
+        self.assertIn("La base de datos de kanji ya está al día", messages)
+        self.assertTrue(self.build(force=True)[0].rebuilt)
+
+    def test_languages_are_applied_to_the_meanings_and_trigger_a_rebuild(self):
+        self.build()
+        result, _ = self.build(languages=["spa"])
+        self.assertTrue(result.rebuilt)
+        self.assertEqual(result.stats.glosses, 6)
+        self.assertFalse(self.build(languages=["spa"])[0].rebuilt)
+
+    def test_a_database_with_another_schema_version_is_rebuilt(self):
+        result, _ = self.build()
+        connection = sqlite3.connect(result.database)
+        connection.execute("UPDATE meta SET value = '0' WHERE key = 'schema_version'")
+        connection.commit()
+        connection.close()
+        self.assertTrue(self.build()[0].rebuilt)
+
+    def test_downloads_its_own_file(self):
+        fetch = mock.Mock(
+            return_value=download.Download(
+                path=self.source_file, manifest=pipeline.local_manifest(self.source_file), changed=True
+            )
+        )
+        with mock.patch("kotoba.build.pipeline.download.fetch", fetch):
+            result = pipeline.build_dictionary(self.data_dir, source=KANJIDIC2)
+        fetch.assert_called_once_with(KANJIDIC2_URL, paths.downloads_dir(self.data_dir), refresh=False)
+        self.assertTrue(result.downloaded)
+
+
+class DescribeStatsTest(unittest.TestCase):
+    def test_words_and_names_use_entries_senses_and_glosses(self):
+        stats = BuildStats(entries=3, kanji_forms=2, readings=4, senses=5, glosses=6, seconds=0.0)
+        self.assertEqual(pipeline.describe_stats(JMDICT, stats), "3 entradas, 5 sentidos, 6 glosas")
+        self.assertEqual(pipeline.describe_stats(JMNEDICT, stats), "3 entradas, 5 sentidos, 6 glosas")
+
+    def test_kanji_use_their_own_words(self):
+        stats = BuildStats(entries=3, kanji_forms=0, readings=4, senses=5, glosses=6, seconds=0.0)
+        self.assertEqual(pipeline.describe_stats(KANJIDIC2, stats), "3 kanji, 4 lecturas, 6 significados")
 
 
 if __name__ == "__main__":

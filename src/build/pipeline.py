@@ -1,4 +1,4 @@
-"""Flujo completo de `kotoba build`: descargar JMdict y construir la base de datos local.
+"""Flujo completo de `kotoba build`: descargar un fichero de EDRDG y construir su base de datos local.
 
 Este módulo reúne la lógica para que cualquier adaptador (CLI, MCP, API) la reutilice sin duplicarla.
 """
@@ -11,11 +11,24 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from kotoba import paths
-from kotoba.build import database, download
-from kotoba.build.sources import JMDICT, Source
-from kotoba.core import schema
+from kotoba.build import database, download, kanji_database
+from kotoba.build.sources import JMDICT, JMNEDICT, KANJIDIC2, Source
+from kotoba.build.sqlitebuild import BuildStats
+from kotoba.core import kanji_schema, schema
 
 Log = Callable[[str], None]
+
+# Cada fuente se construye con su propio constructor y su propia versión de esquema.
+_BUILDERS = {
+    JMDICT.key: database.build_database,
+    JMNEDICT.key: database.build_database,
+    KANJIDIC2.key: kanji_database.build_database,
+}
+_SCHEMA_VERSIONS = {
+    JMDICT.key: schema.SCHEMA_VERSION,
+    JMNEDICT.key: schema.SCHEMA_VERSION,
+    KANJIDIC2.key: kanji_schema.SCHEMA_VERSION,
+}
 
 
 @dataclass(frozen=True)
@@ -23,8 +36,15 @@ class BuildResult:
     database: Path
     rebuilt: bool
     downloaded: bool
-    stats: database.BuildStats | None
+    stats: BuildStats | None
     manifest: download.Manifest
+
+
+def describe_stats(source: Source, stats: BuildStats) -> str:
+    """Resumen del contenido recién construido, con los nombres que corresponden a cada fuente."""
+    if source.key == KANJIDIC2.key:
+        return f"{stats.entries} kanji, {stats.readings} lecturas, {stats.glosses} significados"
+    return f"{stats.entries} entradas, {stats.senses} sentidos, {stats.glosses} glosas"
 
 
 def local_manifest(path: Path) -> download.Manifest:
@@ -72,7 +92,7 @@ def is_current(
     finally:
         connection.close()
     return (
-        meta.get("schema_version") == str(schema.SCHEMA_VERSION)
+        meta.get("schema_version") == str(_SCHEMA_VERSIONS[source.key])
         and meta.get(f"{source.key}_sha256") == manifest.sha256
         and meta.get("languages") == _languages_label(languages)
     )
@@ -95,7 +115,8 @@ def build_dictionary(
     - Con `refresh`, se pregunta a EDRDG si el fichero cambió y solo se descarga si es así.
     - Si la base ya corresponde al mismo fichero e idiomas, no se reconstruye salvo con `force`.
     - `source_file` usa un fichero local en lugar de descargar (sin red).
-    - `languages` solo se aplica a las fuentes con glosas en varios idiomas (JMdict); en el resto se ignora.
+    - `languages` solo se aplica a las fuentes con textos en varios idiomas (JMdict y KANJIDIC2); en el
+      resto se ignora.
     """
     if not source.multilingual:
         languages = None
@@ -122,11 +143,8 @@ def build_dictionary(
         return BuildResult(database_path, rebuilt=False, downloaded=downloaded, stats=None, manifest=manifest)
 
     log(f"Construyendo la base de datos de {source.subject}...")
-    stats = database.build_database(
+    stats = _BUILDERS[source.key](
         database_path, path, source=source, manifest=manifest, languages=languages, progress=progress
     )
-    log(
-        f"Construida {database_path}: {stats.entries} entradas, {stats.senses} sentidos, "
-        f"{stats.glosses} glosas en {stats.seconds:.0f} s"
-    )
+    log(f"Construida {database_path}: {describe_stats(source, stats)} en {stats.seconds:.0f} s")
     return BuildResult(database_path, rebuilt=True, downloaded=downloaded, stats=stats, manifest=manifest)
