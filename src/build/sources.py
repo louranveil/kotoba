@@ -6,9 +6,11 @@ from dataclasses import dataclass
 # otro dominio; www.edrdg.org lo sirve con un certificado válido y las mismas cabeceras.
 JMDICT_URL = "https://www.edrdg.org/pub/Nihongo/JMdict.gz"
 JMNEDICT_URL = "https://www.edrdg.org/pub/Nihongo/JMnedict.xml.gz"
+KANJIDIC2_URL = "https://www.edrdg.org/kanjidic/kanjidic2.xml.gz"
 
 JMDICT_PROJECT_URL = "https://www.edrdg.org/wiki/JMdict-EDICT_Dictionary_Project.html"
 JMNEDICT_PROJECT_URL = "https://www.edrdg.org/enamdict/enamdict_doc.html"
+KANJIDIC2_PROJECT_URL = "https://www.edrdg.org/wiki/index.php/KANJIDIC_Project"
 EDRDG_LICENCE_URL = "https://www.edrdg.org/edrdg/licence.html"
 
 
@@ -34,7 +36,9 @@ class Source:
     """Frase que se guarda en la tabla `meta` y muestran los adaptadores."""
 
 
-def _attribution(description: str, project_url: str, *, other_languages: bool) -> str:
+def _attribution(
+    description: str, project_url: str, *, other_languages: bool, third_parties: str = ""
+) -> str:
     # La licencia de EDRDG pide reconocer el uso y la procedencia de los ficheros.
     text = (
         f"Esta base de datos se ha construido con {description}, propiedad del Electronic "
@@ -47,6 +51,8 @@ def _attribution(description: str, project_url: str, *, other_languages: bool) -
             " Las traducciones a idiomas distintos del inglés están cubiertas por un copyright "
             "independiente que pertenece a sus compiladores."
         )
+    if third_parties:
+        text += f" Incluye material cuyo copyright conservan sus autores: {third_parties}."
     return text
 
 
@@ -78,4 +84,29 @@ JMNEDICT = Source(
     ),
 )
 
+# El apartado 8 de la licencia de EDRDG lista a quienes conservan el copyright de parte del contenido de
+# KANJIDIC2 y exige respetarlo.
+KANJIDIC2 = Source(
+    key="kanjidic2",
+    topic="kanji",
+    subject="kanji",
+    multilingual=True,
+    label="KANJIDIC2",
+    url=KANJIDIC2_URL,
+    project_url=KANJIDIC2_PROJECT_URL,
+    database_name="kanji.sqlite",
+    attribution=_attribution(
+        "el fichero de kanji KANJIDIC2",
+        KANJIDIC2_PROJECT_URL,
+        other_languages=False,
+        third_parties=(
+            "los códigos SKIP (Jack Halpern), la información pinyin (Christian Wittern y Koichi "
+            "Yasuoka), los códigos de cuatro esquinas y la información de Morohashi (Urs App), los "
+            "descriptores de Mark Spahn y Wolfgang Hadamitzky, las lecturas coreanas (Charles Muller) "
+            "y los códigos De Roo (Joseph De Roo)"
+        ),
+    ),
+)
+
+# Las fuentes que `kotoba build` construye y `kotoba info` describe.
 SOURCES = {source.key: source for source in (JMDICT, JMNEDICT)}
