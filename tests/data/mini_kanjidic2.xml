@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE kanjidic2 [
+<!ELEMENT kanjidic2 (header,character*)>
+<!ATTLIST meaning m_lang CDATA #IMPLIED>
+]>
+<kanjidic2>
+<header>
+<!-- Muestra escrita a mano con la estructura de KANJIDIC2; no son datos reales de EDRDG. -->
+<file_version>4</file_version>
+<database_version>2026-331</database_version>
+<date_of_creation>2026-11-27</date_of_creation>
+</header>
+<!-- Entry for Kanji: 亜 -->
+<character>
+<literal>亜</literal>
+<codepoint>
+<cp_value cp_type="ucs">4e9c</cp_value>
+<cp_value cp_type="jis208">1-16-01</cp_value>
+</codepoint>
+<radical>
+<rad_value rad_type="classical">7</rad_value>
+<rad_value rad_type="nelson_c">1</rad_value>
+</radical>
+<misc>
+<grade>8</grade>
+<stroke_count>7</stroke_count>
+<variant var_type="jis208">1-48-19</variant>
+<freq>1509</freq>
+<jlpt>1</jlpt>
+</misc>
+<dic_number>
+<dic_ref dr_type="nelson_c">43</dic_ref>
+<dic_ref dr_type="moro" m_vol="1" m_page="0525">272</dic_ref>
+</dic_number>
+<query_code>
+<q_code qc_type="skip">4-7-1</q_code>
+<q_code qc_type="four_corner">1010.6</q_code>
+</query_code>
+<reading_meaning>
+<rmgroup>
+<reading r_type="pinyin">ya4</reading>
+<reading r_type="korean_h">아</reading>
+<reading r_type="ja_on">ア</reading>
+<reading r_type="ja_kun">つ.ぐ</reading>
+<meaning>Asia</meaning>
+<meaning>rank next</meaning>
+<meaning m_lang="fr">Asie</meaning>
+<meaning m_lang="es">pref. para indicar</meaning>
+<meaning m_lang="es">Asia</meaning>
+<meaning m_lang="pt">Ásia</meaning>
+</rmgroup>
+<nanori>や</nanori>
+<nanori>つぎ</nanori>
+</reading_meaning>
+</character>
+<!-- Entry for Kanji: 魔 -->
+<character>
+<literal>魔</literal>
+<codepoint>
+<cp_value cp_type="ucs">9b54</cp_value>
+</codepoint>
+<radical>
+<rad_value rad_type="classical">194</rad_value>
+</radical>
+<misc>
+<grade>8</grade>
+<stroke_count>21</stroke_count>
+<freq>1301</freq>
+<jlpt>1</jlpt>
+</misc>
+<query_code>
+<q_code qc_type="skip" skip_misclass="posn">3-10-11</q_code>
+</query_code>
+<reading_meaning>
+<rmgroup>
+<reading r_type="ja_on">マ</reading>
+<meaning>witch</meaning>
+<meaning>demon</meaning>
+<meaning>evil spirit</meaning>
+<meaning m_lang="es">demonio</meaning>
+<meaning m_lang="es">hechicera</meaning>
+</rmgroup>
+</reading_meaning>
+</character>
+<!-- Entry for Kanji: 食 -->
+<character>
+<literal>食</literal>
+<codepoint>
+<cp_value cp_type="ucs">98df</cp_value>
+</codepoint>
+<radical>
+<rad_value rad_type="classical">184</rad_value>
+</radical>
+<misc>
+<grade>2</grade>
+<stroke_count>9</stroke_count>
+<freq>323</freq>
+<jlpt>4</jlpt>
+</misc>
+<reading_meaning>
+<rmgroup>
+<reading r_type="ja_on">ショク</reading>
+<reading r_type="ja_on">ジキ</reading>
+<reading r_type="ja_kun">く.う</reading>
+<reading r_type="ja_kun">た.べる</reading>
+<reading r_type="ja_kun">-ぐ.い</reading>
+<meaning>eat</meaning>
+<meaning>food</meaning>
+<meaning m_lang="es">comer</meaning>
+<meaning m_lang="es">comida</meaning>
+</rmgroup>
+</reading_meaning>
+</character>
+<!-- Entry for Kanji: 艹 -->
+<character>
+<literal>艹</literal>
+<codepoint>
+<cp_value cp_type="ucs">8279</cp_value>
+</codepoint>
+<radical>
+<rad_value rad_type="classical">140</rad_value>
+</radical>
+<misc>
+<stroke_count>3</stroke_count>
+<stroke_count>4</stroke_count>
+<variant var_type="ucs">8278</variant>
+<rad_name>くさかんむり</rad_name>
+</misc>
+</character>
+</kanjidic2>
